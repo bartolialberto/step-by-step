@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM e agenti · Step by Step</title>
+<link rel="icon" href="../../assets/icon.svg?v=c8fcd54c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="../../assets/site.css?v=05a5fba9">
+
+<script data-goatcounter="https://bartolialberto.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body class="">
+<header class="top">
+  <a class="site" href="../../"><img src="../../assets/icon.svg?v=c8fcd54c" alt=""><span>Step by Step</span></a>
+  
+  <details class="menu"><summary>Examples</summary><nav><details class="course" name="menu"><summary>Reti di Calcolatori e Principi di Cybersecurity<span>3 examples</span></summary><div><section><a class="topic" href="../../topics/tls-and-https/">TLS and HTTPS</a><ul><li><a href="../../examples/tls/">How TLS works</a></li><li><a href="../../examples/tls-attacker/">TLS and network attackers</a></li><li><a href="../../examples/https-cookies/">Stealing cookies in spite of HTTPS</a></li></ul></section></div></details><details class="course" name="menu"><summary>Cybersecurity<span>14 examples</span></summary><div><section><a class="topic" href="../../topics/memory-corruption/">Memory corruption</a><ul><li><a href="../../examples/buffer-overflow/">Buffer overflow: one bug, three impacts</a></li><li><a href="../../examples/function-call/">A function call</a></li><li><a href="../../examples/nested-calls/">Nested calls</a></li><li><a href="../../examples/stack-smashing/">Stack smashing: code reuse</a></li><li><a href="../../examples/stack-smashing-injection/">Stack smashing: code injection</a></li><li><a href="../../examples/return-to-libc/">Return to libc</a></li><li><a href="../../examples/rop/">Return-oriented programming (ROP)</a></li><li><a href="../../examples/stack-canary/">Stack canary</a></li></ul></section><section><a class="topic" href="../../topics/operating-systems/">Operating systems</a><ul><li><a href="../../examples/system-call/">System call</a></li><li><a href="../../examples/os-integrity/">O.S. integrity</a></li><li><a href="../../examples/resource-access/">Resource access</a></li><li><a href="../../examples/process-isolation/">Process isolation</a></li><li><a href="../../examples/linux-exec/">Linux exec</a></li><li><a href="../../examples/linux-sudo/">Linux suid and sudo</a></li></ul></section></div></details><details class="course" name="menu" open><summary>Principi di AI per Ingegneria<span>6 examples</span></summary><div><section><a class="topic" href="../../topics/machine-learning/">Machine learning</a><ul><li><a href="../../examples/machine-learning/">Machine learning: dal problema al modello</a></li><li><a href="../../examples/machine-learning-applications/">Machine learning: un metodo, molti problemi</a></li></ul></section><section><a class="topic" href="../../topics/llm-e-agenti/">LLM e agenti</a><ul><li><a href="../../examples/llm-generation/">Come un LLM genera un testo</a></li><li><a href="../../examples/llm-invokes-software/">Come un LLM invoca un software</a></li><li><a href="../../examples/web-search/">Ricerca sul web</a></li><li><a href="../../examples/vulnerability-search/">Ricerca di vulnerabilità</a></li></ul></section></div></details></nav></details>
+</header>
+<main class="text"><article class="card"><h1>LLM e agenti</h1><p>Strumenti come Claude, Gemini o ChatGPT sono molto più di un LLM. L'LLM è il motore centrale, e intorno ad esso sono costruiti altri moduli.</p>
+<p>Un LLM da solo ha diverse <strong>limitazioni intrinseche</strong>:</p>
+<ul>
+<li><strong>Conoscenza statica:</strong> la sua conoscenza interna è fissata al momento dell'addestramento.</li>
+<li><strong>Azioni limitate:</strong> non può inviare email, ottenere dati in tempo reale o interagire con altro software.</li>
+<li><strong>Ragionamento fragile:</strong> può essere "distratto" da informazioni inutili, o sbagliare una logica in più passi se non ha una struttura che guidi il ragionamento.</li>
+</ul>
+<p>Il modulo aggiuntivo più importante è l'<strong>orchestratore</strong> (<em>orchestrator</em>), detto anche <strong>router</strong>. Determina:</p>
+<ul>
+<li>quante volte viene invocato l'LLM, e con quali input;</li>
+<li>quali comandi esterni vengono invocati, e con quali input;</li>
+<li>come viene usato ogni output per l'invocazione successiva.</li>
+</ul>
+<p>Fa anche rispettare i limiti di sicurezza e di risorse, come il numero di iterazioni e il controllo dei permessi sulle chiamate ai tool.</p>
+<p>In "Come un LLM genera un testo" il disegno mostra anche l'interno dell'LLM: il <strong>contesto</strong> (<em>context</em>), i <strong>layer</strong>, e l'<strong>ultimo modulo</strong>, che calcola una probabilità per ogni parola e sceglie la successiva. L'orchestratore e l'LLM insieme sono ciò che chiamiamo <strong>chatbot</strong>. Negli esempi successivi l'LLM è un unico riquadro.</p>
+<p>In questi disegni l'<strong>LLM è color ambra</strong> e i <strong>tool esterni sono verde acqua</strong>. L'LLM non parla mai direttamente con l'utente né con un tool: ogni messaggio passa dall'orchestratore.</p><h2>Examples</h2><ul class="cards"><li><a href="../../examples/llm-generation/"><strong>Come un LLM genera un testo</strong><span>Una parola alla volta: una probabilità per ogni parola, poi una scelta casuale.</span></a></li><li><a href="../../examples/llm-invokes-software/"><strong>Come un LLM invoca un software</strong><span>L&#x27;LLM chiede una calcolatrice, e l&#x27;orchestratore la esegue.</span></a></li><li><a href="../../examples/web-search/"><strong>Ricerca sul web</strong><span>Un chatbot risponde a una domanda che richiede dati aggiornati, con una sequenza fissa di chiamate all&#x27;LLM e di ricerche.</span></a></li><li><a href="../../examples/vulnerability-search/"><strong>Ricerca di vulnerabilità</strong><span>Un agente esplora un progetto, trova due vulnerabilità e decide quando fermarsi.</span></a></li></ul></article></main>
+<script>
+  // On an example page the menu opens at that example.
+  document.querySelector(".menu").addEventListener("toggle", (e) => {
+    if (e.target.open) e.target.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" });
+  });
+  // The menu closes with a click elsewhere or with Esc.
+  const menu = document.querySelector(".menu");
+  document.addEventListener("click", (e) => { if (!menu.contains(e.target)) menu.open = false; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") menu.open = false; });
+</script>
+</body>
+</html>

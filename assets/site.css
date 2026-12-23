@@ -1,0 +1,161 @@
+/* Same style as the course sites. To change the look of the whole site,
+   change only this first block. The colors of the diagrams are elsewhere:
+   kinds/<kind>/settings.toml */
+:root {
+  --brand-900: #1a237e;
+  --brand-700: #303f9f;
+  --brand-500: #3f51b5;
+  --brand-300: #7986cb;
+  --header-gradient: linear-gradient(100deg, #1a237e 0%, #303f9f 55%, #5c6bc0 100%);
+  --page-bg: #f5f6fb;
+  --card-bg: #ffffff;
+  --card-border: #dde0f0;
+  --ink: #23263a;
+  --muted: #5d6280;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(26, 35, 126, .06), 0 4px 14px rgba(26, 35, 126, .06);
+  --font: "Inter", system-ui, sans-serif;
+  --mono: "JetBrains Mono", Consolas, monospace;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html { font-size: clamp(16px, 8.8px + .62vw, 26px); }  /* larger on a projector */
+body { margin: 0; background: var(--page-bg); color: var(--ink); font: 1rem/1.6 var(--font); }
+a { color: var(--brand-700); font-weight: 500; text-decoration: none; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 3px solid var(--brand-300); outline-offset: 2px; }
+
+/* ---------- Header and menu */
+.top {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: .45rem 1.2rem; background: var(--header-gradient);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, .25); position: relative; z-index: 10;
+}
+.site { display: flex; align-items: center; gap: .6rem; color: #fff; font-weight: 700; }
+.site img { width: 1.6rem; height: 1.6rem; border-radius: .35rem; box-shadow: 0 0 0 2px rgba(255, 255, 255, .7); }
+.heading { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: .7rem; margin: 0 1rem 0 1.1rem; padding-left: 1.1rem; border-left: 1px solid rgba(255, 255, 255, .4); color: #fff; white-space: nowrap; }
+.heading a { color: #d5daf5; font-size: .88rem; }
+.heading a::after { content: "›"; margin-left: .7rem; }
+.heading h1 { margin: 0; overflow: hidden; text-overflow: ellipsis; font-size: 1.08rem; line-height: 1.5; font-weight: 700; }
+.menu summary {
+  cursor: pointer; color: #fff; font-weight: 500; padding: .2rem .9rem;
+  border-radius: 99px; background: rgba(255, 255, 255, .15);
+}
+.menu summary:hover { background: rgba(255, 255, 255, .25); }
+.menu nav {
+  position: absolute; right: 1rem; top: calc(100% + .4rem); width: min(24rem, calc(100vw - 2rem));
+  max-height: 75vh; overflow: auto; padding: 1rem 1.2rem; background: var(--card-bg);
+  border: 1px solid var(--card-border); border-radius: var(--radius); box-shadow: 0 12px 32px rgba(26, 35, 126, .2);
+}
+.menu ul { list-style: none; margin: .2rem 0 .8rem; padding: 0; }
+.menu li a { display: block; padding: .3rem .6rem; border-radius: 8px; }
+.menu li a:hover { background: var(--page-bg); text-decoration: none; }
+.menu li a[aria-current] { color: #fff; background: var(--brand-700); }
+.topic { display: block; color: var(--muted); font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.menu .course { margin: 0 0 .4rem; border-radius: 8px; }
+.menu .course > summary { padding: .4rem 2rem .4rem .7rem; color: var(--ink); border-radius: 0; font-weight: 600; }
+.menu .course > div { padding: .6rem .7rem 0; }
+
+/* ---------- Courses: collapsible cards, as on the course sites. One open at a time. */
+.course { margin: 0 0 .6rem; background: var(--card-bg); border: 1px solid var(--brand-500); border-radius: 10px; overflow: hidden; }
+.course > summary { position: relative; display: block; padding: .9rem 2.6rem .9rem 1.2rem; font-weight: 700; background: #eceef8; cursor: pointer; }
+.course > summary:hover { background: #dfe3f4; }
+.course > summary::-webkit-details-marker { display: none; }
+.course > summary::after { content: ""; position: absolute; right: 1.1rem; top: 50%; width: .5rem; height: .5rem; margin-top: -.3rem; border: solid var(--brand-700); border-width: 2px 2px 0 0; transform: rotate(45deg); transition: transform .2s; }
+.course[open] > summary::after { transform: rotate(135deg); }
+.course > summary span { margin-left: .6rem; color: var(--muted); font-size: .85rem; font-weight: 400; }
+.course > div { padding: 1rem 1.2rem .4rem; }
+.course > div > section { margin-bottom: 1rem; }
+.course .cards { margin-top: .5rem; }
+.course .soon { margin: 0 0 .7rem; color: var(--muted); }
+
+/* ---------- Home and topic pages */
+.text { max-width: 50rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+.text h1 { margin: 0 0 1rem; font-weight: 800; line-height: 1.25; letter-spacing: -.02em; }
+.text h1::after { content: ""; display: block; width: 4rem; height: 4px; margin-top: .5rem; border-radius: 4px; background: var(--brand-500); }
+.text h2 { margin: 1.6rem 0 .6rem; font-size: 1.3rem; line-height: 1.3; }
+.tagline { color: var(--muted); }
+.card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.4rem 1.8rem; margin-bottom: 1.2rem; }
+.home > :last-child { margin-bottom: 0; }
+.home > :first-child { margin-top: 0; }
+.card li::marker { color: var(--brand-500); }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.cards a { display: block; padding: .7rem 1rem; border: 1px solid var(--card-border); border-radius: 10px; }
+.cards a:hover { border-color: var(--brand-500); text-decoration: none; background: var(--page-bg); }
+.cards strong { display: block; }
+.cards span { color: var(--muted); font-weight: 400; font-size: .92rem; }
+code { font-family: var(--mono); font-size: .88em; background: var(--page-bg); padding: .1em .35em; border-radius: 5px; }
+
+/* ---------- Example pages: everything fits in the window */
+.player { height: 100vh; height: 100dvh; min-height: 34rem; display: flex; flex-direction: column; }
+.example { flex: 1; min-height: 0; width: 100%; max-width: 96rem; margin: 0 auto; padding: .6rem 1rem .7rem; display: flex; flex-direction: column; gap: .6rem; }
+.step-title { margin: 0; padding: 0 .3rem; font-size: 1.5rem; line-height: 1.25; font-weight: 800; letter-spacing: -.015em; color: var(--brand-900); }
+/* Parts of the example: each button goes to the first step of its part */
+.parts { flex: none; display: flex; gap: .5rem; }
+.parts[hidden] { display: none; }
+.parts button {
+  flex: 1 1 auto; min-width: 0; padding: .2rem .6rem; cursor: pointer; white-space: nowrap; font: 500 .85rem/1.6 var(--font);
+  color: var(--brand-700); background: var(--card-bg); border: 1px solid var(--brand-300); border-radius: 99px;
+}
+.parts button:hover { background: #e8eaf6; }
+.parts button[aria-current] { color: #fff; font-weight: 600; background: var(--brand-700); border-color: var(--brand-700); }
+.parts span { margin-left: .35em; }
+
+/* Malicious attempts: a red icon in a strip on the right of the main drawing */
+.with-attack { position: relative; }
+.with-attack.with-attack { padding-right: 7rem; }
+.attack { position: absolute; z-index: 5; right: 1rem; top: 50%; transform: translateY(-50%); width: 5rem; text-align: center; color: #c00000; font-size: .95rem; font-weight: 700; text-transform: capitalize; }
+.with-attack > .attack { grid-area: auto; }
+.attack[hidden], .attack:not([data-type="attacker"]) .attacker, .attack:not([data-type="malware"]) .malware { display: none; }
+.attack svg { display: block; width: 4.2rem; height: 4.2rem; margin: 0 auto .3rem; padding: .6rem; fill: #fff; background: #c00000; border-radius: 50%; }
+.attack .legs { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; }
+.animation { flex: 1; min-height: 0; }
+
+.controls { display: flex; align-items: center; gap: .6rem; }
+.controls > button {
+  display: flex; align-items: center; gap: .3rem; padding: .4rem .8rem; cursor: pointer;
+  font: 600 .95rem/1.4 var(--font); color: var(--brand-700); background: var(--card-bg);
+  border: 1px solid var(--brand-300); border-radius: 10px;
+}
+.controls > button:hover:enabled { background: #e8eaf6; }
+.controls > button.main { color: #fff; background: var(--brand-700); border-color: var(--brand-700); }
+.controls > button.main:hover:enabled { background: var(--brand-900); }
+.controls > button:disabled { opacity: .4; cursor: default; }
+.controls svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.controls output { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); font-size: .92rem; min-width: 6.8rem; text-align: center; }
+.bar { flex: 1; display: flex; }
+.bar button { flex: 1; min-width: 0; height: 2rem; padding: 0 1.5px; border: 0; background: none; cursor: pointer; }
+.bar button::before { content: ""; display: block; height: .5rem; border-radius: 3px; background: #cfd4ea; transition: height .15s; }
+.bar button.done::before { background: var(--brand-300); }
+.bar button[aria-current]::before { background: var(--brand-700); height: .95rem; }
+.bar button:hover::before { height: .95rem; }
+
+@media (max-width: 900px) {
+  .heading a { display: none; }           /* the topics are in the menu */
+  .parts button { padding: .2rem .1rem; font-size: .76rem; }
+}
+@media (max-width: 1100px) {              /* no room for the strip: a small icon on the corner */
+  .with-attack.with-attack { padding-right: 1.5rem; }
+  .attack { top: -.45rem; right: -.3rem; width: auto; transform: none; }
+  .attack svg { width: 1.7rem; height: 1.7rem; margin: 0; padding: .22rem; }
+  .attack span { display: none; }
+}
+@media (max-width: 700px) {
+  .top { padding: .35rem .8rem; }
+  .card { padding: 1.1rem; }
+  .example { padding: .4rem .5rem .5rem; gap: .4rem; }
+  .player .site span { display: none; }
+  .heading { margin: 0 .6rem; padding: 0; border: 0; }
+  .heading h1 { font-size: .92rem; line-height: 1.15; white-space: normal; }
+  .step-title { display: flex; align-items: center; height: 2.4em; font-size: 1.1rem; line-height: 1.2; }  /* two lines */
+  .controls { flex-wrap: wrap; justify-content: space-between; gap: 0 .5rem; }
+  .controls > button { padding: .4rem .6rem; }
+  .controls output { min-width: 0; font-size: .85rem; }
+  .bar { order: -1; flex-basis: 100%; }
+  .parts { gap: .25rem; }
+  .parts button { padding: .1rem; font-size: .8rem; }
+  .parts button { flex: 1 0 auto; }
+  .parts button:not([aria-current]) { flex: 0 1 2.5rem; min-width: 1.6rem; }
+  .parts button:not([aria-current]) span { display: none; }
+}

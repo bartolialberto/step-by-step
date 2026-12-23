@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory corruption · Step by Step</title>
+<link rel="icon" href="../../assets/icon.svg?v=c8fcd54c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="../../assets/site.css?v=05a5fba9">
+
+<script data-goatcounter="https://bartolialberto.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body class="">
+<header class="top">
+  <a class="site" href="../../"><img src="../../assets/icon.svg?v=c8fcd54c" alt=""><span>Step by Step</span></a>
+  
+  <details class="menu"><summary>Examples</summary><nav><details class="course" name="menu"><summary>Reti di Calcolatori e Principi di Cybersecurity<span>3 examples</span></summary><div><section><a class="topic" href="../../topics/tls-and-https/">TLS and HTTPS</a><ul><li><a href="../../examples/tls/">How TLS works</a></li><li><a href="../../examples/tls-attacker/">TLS and network attackers</a></li><li><a href="../../examples/https-cookies/">Stealing cookies in spite of HTTPS</a></li></ul></section></div></details><details class="course" name="menu" open><summary>Cybersecurity<span>14 examples</span></summary><div><section><a class="topic" href="../../topics/memory-corruption/">Memory corruption</a><ul><li><a href="../../examples/buffer-overflow/">Buffer overflow: one bug, three impacts</a></li><li><a href="../../examples/function-call/">A function call</a></li><li><a href="../../examples/nested-calls/">Nested calls</a></li><li><a href="../../examples/stack-smashing/">Stack smashing: code reuse</a></li><li><a href="../../examples/stack-smashing-injection/">Stack smashing: code injection</a></li><li><a href="../../examples/return-to-libc/">Return to libc</a></li><li><a href="../../examples/rop/">Return-oriented programming (ROP)</a></li><li><a href="../../examples/stack-canary/">Stack canary</a></li></ul></section><section><a class="topic" href="../../topics/operating-systems/">Operating systems</a><ul><li><a href="../../examples/system-call/">System call</a></li><li><a href="../../examples/os-integrity/">O.S. integrity</a></li><li><a href="../../examples/resource-access/">Resource access</a></li><li><a href="../../examples/process-isolation/">Process isolation</a></li><li><a href="../../examples/linux-exec/">Linux exec</a></li><li><a href="../../examples/linux-sudo/">Linux suid and sudo</a></li></ul></section></div></details><details class="course" name="menu"><summary>Principi di AI per Ingegneria<span>6 examples</span></summary><div><section><a class="topic" href="../../topics/machine-learning/">Machine learning</a><ul><li><a href="../../examples/machine-learning/">Machine learning: dal problema al modello</a></li><li><a href="../../examples/machine-learning-applications/">Machine learning: un metodo, molti problemi</a></li></ul></section><section><a class="topic" href="../../topics/llm-e-agenti/">LLM e agenti</a><ul><li><a href="../../examples/llm-generation/">Come un LLM genera un testo</a></li><li><a href="../../examples/llm-invokes-software/">Come un LLM invoca un software</a></li><li><a href="../../examples/web-search/">Ricerca sul web</a></li><li><a href="../../examples/vulnerability-search/">Ricerca di vulnerabilità</a></li></ul></section></div></details></nav></details>
+</header>
+<main class="text"><article class="card"><h1>Memory corruption</h1><p>A <strong>buffer overflow</strong> is a very important and common memory corruption bug: a program writes past the end, or before the beginning, of the intended buffer. The first example shows it on global variables, in the <strong>data section</strong>. In the examples, the bug comes from the library function <code>gets</code>, which does not check the size of the destination buffer. It is deprecated: we use it only for illustration.</p>
+<p>The other examples are about the <strong>stack</strong>.</p>
+<p>The <strong>stack</strong> contains the local variables of the functions, and more. As a program makes deeper and deeper function calls, the stack grows <strong>downwards</strong>. The CPU register <strong>ESP</strong> (Extended Stack Pointer) contains the address of the top of the stack.</p>
+<p>The stack is organized in <strong>stack frames</strong>, one for each function invocation. A stack frame is created upon invocation and destroyed upon return. From top to bottom, it contains:</p>
+<ul>
+<li>the <strong>input arguments</strong>, in blue;</li>
+<li>the <strong>return address</strong>, in black: where the execution continues when the function returns;</li>
+<li>the <strong>local variables</strong>, in dark yellow.</li>
+</ul>
+<p>The code that manages the stack frames is <strong>generated by the compiler</strong>:</p>
+<ul>
+<li>every invocation prepares the input arguments before the call, and frees them after it;</li>
+<li>every function has a prologue, which creates the local variables, and an epilogue, which frees them.</li>
+</ul>
+<p>Local variables are at a <strong>known offset</strong> from the return address, and the compiler generates code based on this knowledge. This is also what makes attacks possible: a program that writes beyond the end of a variable can reach the return address. The cells overwritten by an attacker are in red.</p>
+<p>In the last example, the compiler also inserts a <strong>canary</strong>, in green, which reveals such an attack.</p>
+<p>This is a simplified model. Modern architectures also have a CPU register that points to the base of each stack frame, and the real details are slightly more complex.</p><h2>Examples</h2><ul class="cards"><li><a href="../../examples/buffer-overflow/"><strong>Buffer overflow: one bug, three impacts</strong><span>An input that is too long overwrites the variable next to the buffer. Three hypothetical programs.</span></a></li><li><a href="../../examples/function-call/"><strong>A function call</strong><span>How the stack frame of a function is created and destroyed.</span></a></li><li><a href="../../examples/nested-calls/"><strong>Nested calls</strong><span>Stack frames pile up, then their space is used again by another function.</span></a></li><li><a href="../../examples/stack-smashing/"><strong>Stack smashing: code reuse</strong><span>An attacker overwrites the return address, and chooses which function executes next.</span></a></li><li><a href="../../examples/stack-smashing-injection/"><strong>Stack smashing: code injection</strong><span>An attacker writes code on the stack, and makes the return address lead to it.</span></a></li><li><a href="../../examples/return-to-libc/"><strong>Return to libc</strong><span>An attacker makes the program execute system(&quot;/bin/sh&quot;), without adding any code.</span></a></li><li><a href="../../examples/rop/"><strong>Return-oriented programming (ROP)</strong><span>An attacker executes a sequence of gadgets, by overwriting the stack frames of several functions.</span></a></li><li><a href="../../examples/stack-canary/"><strong>Stack canary</strong><span>The compiler protects the return address: an overflow is detected before it does any harm.</span></a></li></ul></article></main>
+<script>
+  // On an example page the menu opens at that example.
+  document.querySelector(".menu").addEventListener("toggle", (e) => {
+    if (e.target.open) e.target.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" });
+  });
+  // The menu closes with a click elsewhere or with Esc.
+  const menu = document.querySelector(".menu");
+  document.addEventListener("click", (e) => { if (!menu.contains(e.target)) menu.open = false; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") menu.open = false; });
+</script>
+</body>
+</html>

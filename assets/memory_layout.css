@@ -1,0 +1,81 @@
+/* Memory layouts. The colors of the variables are in settings.toml. */
+.animation { display: flex; flex-direction: column; gap: .6rem; }
+.ml-panel, .ml-text {
+  background: var(--card-bg); border: 1px solid var(--card-border);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.ml-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+@media (min-width: 1101px) { .ml-main:has(.with-attack) { grid-template-columns: 1fr 1.3fr; } }  /* room for the icon */
+.ml-panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: .55rem .8rem; }
+.ml-caption { flex: none; padding: 0 .1rem .35rem; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.ml-buffer { color: var(--buffer); }
+.ml-variable { color: var(--variable); }
+
+/* ---------- Program */
+.ml-scroll { flex: 1; min-height: 0; overflow: auto; position: relative; }
+.ml-line { position: relative; min-height: 1.5em; padding: 0 .3rem 0 1.5rem; border-radius: 6px; font: .82rem/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ml-line .ml-buffer, .ml-line .ml-variable { font-weight: 700; }
+.ml-comment { color: var(--muted); }
+.ml-line.ml-current { background: #fff3c9; }
+.ml-line.ml-current::before {
+  content: ""; position: absolute; left: .2rem; top: .75em; transform: translateY(-50%);
+  border: .42rem solid transparent; border-left: .75rem solid #f5b400; border-right: 0;
+}
+
+/* ---------- Memory */
+.ml-input { flex: none; margin-bottom: .5rem; padding: .25rem .6rem; background: var(--page-bg); border-radius: 8px; font: .85rem/1.4 var(--mono); white-space: nowrap; overflow: hidden; }
+.ml-input-name { margin-right: .8em; font: 600 .8rem/1 var(--font); color: var(--muted); }
+.ml-none { font-family: var(--font); color: var(--muted); }
+.ml-done { font-weight: 700; background: #ffe49a; }
+.ml-waiting { color: #868a9e; }
+.ml-grid {
+  flex: 1; min-height: 0; max-height: calc(var(--rows) * 2.6rem); display: grid;
+  grid-template: repeat(var(--rows), minmax(0, 1fr)) / auto repeat(4, minmax(0, 3.4rem)) minmax(0, 1fr);
+}
+.ml-address { align-self: center; padding-right: .6rem; font: .74rem/1 var(--mono); color: var(--muted); }
+.ml-byte {
+  min-height: 0; display: flex; align-items: center; justify-content: center; font: 700 .9rem/1 var(--mono);
+  border: solid #c9ccda; border-width: 1px 0 0 1px; transition: background .25s, color .25s; transition-delay: calc(var(--order, 0) * 18ms);
+}
+.ml-byte.ml-first { border-top: 2px solid #333; }
+.ml-byte.ml-empty { color: #a3a6b5; font-weight: 400; }
+.ml-byte.ml-changed { background: #ffe49a; }
+.ml-byte.ml-corrupted { color: var(--corrupted); background: #fff0f0; }
+.ml-byte.ml-corrupted.ml-changed { background: #ffc9c9; }
+.ml-rest { display: flex; align-items: center; justify-content: center; border-top: 2px solid #333; font: .9rem/1 var(--mono); color: var(--muted); }
+.ml-label {
+  min-width: 0; min-height: 0; margin: 2px 0 2px .5rem; padding-left: .6rem; border-left: 3px solid; font: 700 .85rem/1.25 var(--mono);
+  display: flex; flex-wrap: wrap; align-content: center; column-gap: .5em;
+}
+.ml-value { color: var(--ink); font-weight: 400; white-space: nowrap; }
+.ml-value.ml-corrupted { color: var(--corrupted); font-weight: 700; }
+.ml-still * { transition: none !important; }
+
+/* ---------- Text */
+.ml-text { flex: none; height: clamp(6.6rem, 19vh, 10rem); overflow: auto; padding: .6rem 1rem; }
+.ml-text p { margin: 0 0 .35rem; line-height: 1.5; }
+
+/* Half-width window, tablet */
+@media (min-width: 701px) and (max-width: 1100px) {
+  .ml-main { grid-template-columns: 1fr 1.15fr; }
+  .ml-grid { grid-template-columns: auto repeat(4, minmax(0, 2.4rem)) minmax(0, 1fr); }
+  .ml-text { height: clamp(6.6rem, 23vh, 11.5rem); }
+}
+
+@media (max-width: 700px) {
+  .animation { gap: .35rem; }
+  .ml-main { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: .35rem; }
+  .ml-memory { order: -1; }
+  .ml-panel { padding: .35rem .5rem; }
+  .ml-program .ml-caption, .ml-memory .ml-caption { display: none; }
+  .ml-line { font-size: .68rem; padding-left: 1rem; }
+  .ml-line.ml-current::before { left: .1rem; border-width: .32rem; border-left-width: .6rem; }
+  .ml-input { margin-bottom: .3rem; padding: .15rem .4rem; font-size: .68rem; }
+  .ml-input-name { font-size: .68rem; }
+  .ml-grid { flex: none; height: calc(var(--rows) * clamp(1.05rem, 3vh, 1.7rem)); grid-template-columns: auto repeat(4, 1.9rem) minmax(0, 1fr); }
+  .ml-address { font-size: .62rem; padding-right: .35rem; }
+  .ml-byte { font-size: .72rem; }
+  .ml-label { font-size: .68rem; margin-left: .3rem; padding-left: .35rem; }
+  .ml-text { height: 7.6rem; padding: .5rem .7rem; font-size: .92rem; }
+}
+@media (prefers-reduced-motion: reduce) { .ml-main * { transition: none !important; } }

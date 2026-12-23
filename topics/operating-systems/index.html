@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operating systems · Step by Step</title>
+<link rel="icon" href="../../assets/icon.svg?v=c8fcd54c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="../../assets/site.css?v=05a5fba9">
+
+<script data-goatcounter="https://bartolialberto.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body class="">
+<header class="top">
+  <a class="site" href="../../"><img src="../../assets/icon.svg?v=c8fcd54c" alt=""><span>Step by Step</span></a>
+  
+  <details class="menu"><summary>Examples</summary><nav><details class="course" name="menu"><summary>Reti di Calcolatori e Principi di Cybersecurity<span>3 examples</span></summary><div><section><a class="topic" href="../../topics/tls-and-https/">TLS and HTTPS</a><ul><li><a href="../../examples/tls/">How TLS works</a></li><li><a href="../../examples/tls-attacker/">TLS and network attackers</a></li><li><a href="../../examples/https-cookies/">Stealing cookies in spite of HTTPS</a></li></ul></section></div></details><details class="course" name="menu" open><summary>Cybersecurity<span>14 examples</span></summary><div><section><a class="topic" href="../../topics/memory-corruption/">Memory corruption</a><ul><li><a href="../../examples/buffer-overflow/">Buffer overflow: one bug, three impacts</a></li><li><a href="../../examples/function-call/">A function call</a></li><li><a href="../../examples/nested-calls/">Nested calls</a></li><li><a href="../../examples/stack-smashing/">Stack smashing: code reuse</a></li><li><a href="../../examples/stack-smashing-injection/">Stack smashing: code injection</a></li><li><a href="../../examples/return-to-libc/">Return to libc</a></li><li><a href="../../examples/rop/">Return-oriented programming (ROP)</a></li><li><a href="../../examples/stack-canary/">Stack canary</a></li></ul></section><section><a class="topic" href="../../topics/operating-systems/">Operating systems</a><ul><li><a href="../../examples/system-call/">System call</a></li><li><a href="../../examples/os-integrity/">O.S. integrity</a></li><li><a href="../../examples/resource-access/">Resource access</a></li><li><a href="../../examples/process-isolation/">Process isolation</a></li><li><a href="../../examples/linux-exec/">Linux exec</a></li><li><a href="../../examples/linux-sudo/">Linux suid and sudo</a></li></ul></section></div></details><details class="course" name="menu"><summary>Principi di AI per Ingegneria<span>6 examples</span></summary><div><section><a class="topic" href="../../topics/machine-learning/">Machine learning</a><ul><li><a href="../../examples/machine-learning/">Machine learning: dal problema al modello</a></li><li><a href="../../examples/machine-learning-applications/">Machine learning: un metodo, molti problemi</a></li></ul></section><section><a class="topic" href="../../topics/llm-e-agenti/">LLM e agenti</a><ul><li><a href="../../examples/llm-generation/">Come un LLM genera un testo</a></li><li><a href="../../examples/llm-invokes-software/">Come un LLM invoca un software</a></li><li><a href="../../examples/web-search/">Ricerca sul web</a></li><li><a href="../../examples/vulnerability-search/">Ricerca di vulnerabilità</a></li></ul></section></div></details></nav></details>
+</header>
+<main class="text"><article class="card"><h1>Operating systems</h1><p>Every <strong>process</strong> has its own CPU and its own <strong>virtual memory</strong>. The address spaces of different processes are <strong>isolated</strong> from each other: a process cannot access the memory of other processes. The same address, in different processes, corresponds to different memory locations. The isolation is implemented by the hardware, which translates every memory access.</p>
+<p>An address space contains:</p>
+<ul>
+<li>the executed program, that is, <strong>user-level code</strong>, in grey;</li>
+<li>the <strong>operating system</strong> (O.S.), in green, with the same content in every process: code, and variables such as open files, open sockets and permissions. For each process, a <strong>process descriptor</strong> says its pid, its executable and the account that owns it;</li>
+<li>parts that are <strong>unallocated</strong>, in white: they are not usable.</li>
+</ul>
+<p>The CPU has two <strong>privilege levels</strong>, which change during the execution:</p>
+<ul>
+<li><strong>High:</strong> the CPU can access every address;</li>
+<li><strong>Low:</strong> the CPU can access only some addresses.</li>
+</ul>
+<p>The O.S. is placed at addresses that can only be accessed with High privilege. This memory protection, too, is implemented by the hardware.</p>
+<p>The privilege level switches in hardware, with two instructions:</p>
+<ul>
+<li><code>INT operand</code>, from Low to High, calls a function of the O.S.;</li>
+<li><code>IRET</code>, from High to Low, returns to the user code that made the call.</li>
+</ul>
+<p>In Linux, a process can replace its program with another one, with the system call <code>exec</code>. Usually its account does not change; it does change if the executable file has the attribute <strong>suid</strong> (set user id): the process takes the identity of the owner of the file. The command <code>sudo</code>, for <strong>temporary privilege elevation</strong>, is based on this attribute.</p><h2>Examples</h2><ul class="cards"><li><a href="../../examples/system-call/"><strong>System call</strong><span>A program enters the operating system with INT, and goes back with IRET.</span></a></li><li><a href="../../examples/os-integrity/"><strong>O.S. integrity</strong><span>A malicious process tries to read, write and jump into the operating system.</span></a></li><li><a href="../../examples/resource-access/"><strong>Resource access</strong><span>Every operation on a file, a socket... is a system call: the O.S. grants or denies it.</span></a></li><li><a href="../../examples/process-isolation/"><strong>Process isolation</strong><span>A process cannot access the memory of another process directly, but it can ask the O.S.</span></a></li><li><a href="../../examples/linux-exec/"><strong>Linux exec</strong><span>A process replaces its program with another one. The process and its account remain the same.</span></a></li><li><a href="../../examples/linux-sudo/"><strong>Linux suid and sudo</strong><span>How an account can execute a program as root: suid with passwd, privilege elevation with sudo, and the risk of vulnerabilities.</span></a></li></ul></article></main>
+<script>
+  // On an example page the menu opens at that example.
+  document.querySelector(".menu").addEventListener("toggle", (e) => {
+    if (e.target.open) e.target.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" });
+  });
+  // The menu closes with a click elsewhere or with Esc.
+  const menu = document.querySelector(".menu");
+  document.addEventListener("click", (e) => { if (!menu.contains(e.target)) menu.open = false; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") menu.open = false; });
+</script>
+</body>
+</html>

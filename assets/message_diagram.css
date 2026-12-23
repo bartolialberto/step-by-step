@@ -1,0 +1,156 @@
+/* Message diagrams. The colors of the actors are in settings.toml. */
+.animation { display: flex; flex-direction: column; gap: .6rem; }
+.md-diagram, .md-text {
+  background: var(--card-bg); border: 1px solid var(--card-border);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+}
+
+
+/* ---------- Actors */
+/* A frame around the actors of a group */
+.md-diagram.md-grouped { position: relative; --side: .6rem; --step: .3rem; padding-top: calc(1.35rem + (var(--levels) - 1) * .35rem); }
+.md-grouped.with-attack { --strip: calc(7rem - var(--side)); }           /* the strip of the red icon, see site.css */
+.md-grouped .md-stage { z-index: 1; }
+.md-group {
+  position: absolute; top: calc(.65rem + var(--level) * .35rem); bottom: calc(.15rem + var(--level) * .25rem);
+  left: calc(var(--side) + 1px + (100% - 2 * var(--side) - var(--strip, 0rem)) * var(--from) - var(--out) * var(--step));
+  width: calc((100% - 2 * var(--side) - var(--strip, 0rem)) * var(--size) - 2px + 2 * var(--out) * var(--step));
+  border: 2px solid color-mix(in srgb, var(--color) 60%, white); border-radius: 10px; background: color-mix(in srgb, var(--color) 6%, white);
+}
+.md-group-name { position: absolute; left: calc(100% * var(--name)); top: 0; transform: translate(-50%, -55%); padding: 0 .7rem; font-size: .9rem; line-height: 1.1rem; font-weight: 800; background: #fff; border-radius: 6px; }
+.md-grouped .md-heads { align-items: stretch; }
+.md-grouped .md-actor { display: grid; place-items: center; }
+.md-diagram { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: .6rem .6rem 0; overflow: hidden; }
+.md-heads { display: flex; position: relative; z-index: 2; }
+.md-actor {
+  flex: 1; min-width: 0; margin: 0 clamp(2px, .7vw, 1rem); padding: .35rem .3rem; text-align: center;
+  font-weight: 700; line-height: 1.25; border-radius: 10px;
+  border: 2px solid var(--color); background: color-mix(in srgb, var(--color) 10%, white);
+  transition: background .3s, box-shadow .3s;
+}
+.md-actor.md-involved { background: color-mix(in srgb, var(--color) 38%, white); box-shadow: 0 0 0 2px var(--color); }
+.md-short { display: none; }
+
+/* ---------- Lines and messages */
+.md-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+.md-line { position: absolute; top: 0; bottom: 0; border-left: 2px dashed color-mix(in srgb, var(--color) 45%, white); transform: translateX(-1px); }
+.md-line.md-involved { border-left: 3px solid var(--color); }
+.md-row {
+  position: absolute; left: 0; right: 0; height: calc(100% / var(--visible));
+  top: calc(100% / var(--visible) * var(--slot)); color: #6b708a;
+  --dark: color-mix(in srgb, var(--color) 50%, white);   /* earlier messages are pale */
+  transition: top .35s ease, opacity .35s ease;
+}
+.md-current { color: inherit; --dark: color-mix(in srgb, var(--color) 78%, black); }
+.md-hidden { opacity: 0; pointer-events: none; }
+.md-label {
+  position: absolute; bottom: calc(26% + .55rem); width: max-content; padding: 0 .4rem;
+  text-align: center; line-height: 1.25; background: #fff; border-radius: 6px;
+}
+.md-current .md-label { font-weight: 700; }
+.md-repeat {
+  display: inline-block; margin-left: .5em; padding: .05em .6em; font-size: .8em; font-weight: 600;
+  color: inherit; border: 1.5px dashed currentColor; border-radius: 99px; background: #fff;
+}
+.md-number {
+  display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%;
+  font-size: .85rem; font-weight: 700; color: #fff; background: var(--dark);
+}
+.md-row:not(.md-current) .md-number { color: var(--ink); }
+.md-message > .md-number { position: absolute; bottom: 26%; transform: translate(-50%, 50%); }
+.md-arrow { position: absolute; bottom: 26%; height: 0; }
+.md-shaft { position: absolute; inset: -2px 3px auto 0; border-top: 4px solid var(--dark); transform-origin: left; transition: transform .35s ease; }
+.md-shaft::after {
+  content: ""; position: absolute; right: -2px; top: -2px; transform: translateY(-50%);
+  border: .5rem solid transparent; border-left: .8rem solid var(--dark); border-right: 0;
+}
+.md-reply .md-shaft { border-top-style: dashed; }
+.md-left { transform: scaleX(-1); }                /* same arrow, mirrored */
+.md-next .md-shaft { transform: scaleX(0); }       /* grows from the sender */
+.md-action .md-label {
+  bottom: auto; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: .5rem;
+  padding: .4rem .7rem; text-align: left; border: 2px solid var(--dark); border-radius: 8px;
+  background: color-mix(in srgb, var(--color) 10%, white);
+}
+.md-action .md-number { flex: none; }
+/* A protected message */
+.md-secure { --color: #2e7d32 !important; }
+.md-secure .md-shaft { top: -4px; border-top-width: 8px; }
+.md-secure .md-shaft::after { top: -4px; border-width: .7rem 0 .7rem 1rem; }
+/* The result of an action, and a message that cannot exist */
+.md-outcome { flex: none; display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; font-size: .9rem; font-weight: 800; line-height: 1; color: #fff; background: #c00000; }
+.md-outcome.md-ok { background: #2e7d32; }
+.md-impossible { --color: #9e9e9e !important; }
+.md-impossible .md-shaft { border-top-style: dotted; }
+.md-cross { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); font-size: 1.35rem; line-height: 1; font-weight: 800; color: #c00000; }
+.md-still * { transition: none !important; }
+
+/* ---------- Text: fixed height, long contents scroll inside */
+.md-text { flex: none; height: clamp(11rem, 33vh, 19rem); display: flex; gap: 1.2rem; padding: .7rem 1rem; }
+@media (min-width: 1101px) { .parts:not([hidden]) ~ .animation .md-text { height: clamp(11rem, 30vh, 19rem); } }
+.md-explain { flex: 2; min-width: 0; overflow: auto; }
+.md-explain .md-caption { margin-bottom: .2rem; }
+.md-explain p { margin: 0 0 .5rem; line-height: 1.5; }
+.md-content { flex: 3; min-width: 0; display: flex; flex-direction: column; }
+.md-content[hidden], .md-content [hidden] { display: none; }
+/* A message with the headers of each level */
+.md-packet { flex: 3; min-width: 0; overflow: auto; --header: 3.1rem; --band: .9rem; }
+.md-packet[hidden] { display: none; }
+.md-content:not([hidden]) + .md-packet:not([hidden]) { flex: 3.4; }
+.md-level { display: grid; grid-template-columns: 4.4rem minmax(0, 1fr); align-items: center; margin-top: .2rem; font-size: .8rem; line-height: 1.25rem; }
+.md-level-name { font-weight: 700; }
+.md-track { display: flex; max-width: 30rem; padding: 0 var(--band) 0 calc(var(--band) + var(--missing) * var(--header)); white-space: nowrap; text-align: center; }
+.md-network .md-track { background: color-mix(in srgb, var(--color) 60%, white); }
+.md-header { flex: none; width: var(--header); font-weight: 700; background: color-mix(in srgb, var(--color) 45%, white); border: 1px solid var(--color); }
+.md-data { flex: 1; min-width: 0; overflow: hidden; border: 1px solid #555; font-family: var(--mono); font-size: .74rem; background: #eef1fc; }
+.md-data.md-encrypted { color: #fff; background: #222; }
+/* What an actor has, such as a key */
+.md-has { padding: 0 .5em; font-size: .8em; line-height: 1.5; color: #fff; background: #2e7d32; border-radius: 99px; }
+.md-has:empty { display: none; }
+.md-grouped .md-actor:has(.md-has:not(:empty)) { grid-auto-flow: column; justify-content: center; gap: .4em; }
+/* Words with their probabilities */
+.md-before { text-transform: none; letter-spacing: 0; color: var(--ink); font: 700 .8rem/1 var(--mono); }
+.md-bars { flex: 1; min-height: 0; margin-top: .3rem; overflow: auto; font: .86rem/1.5 var(--mono); }
+.md-word { display: grid; grid-template-columns: 8.5em 3.2em minmax(0, 1fr) 4.5em; align-items: center; padding: 0 .5rem; border-radius: 6px; }
+.md-bar { display: block; height: .75em; border-radius: 3px; background: color-mix(in srgb, var(--color) 55%, white); }
+.md-chosen { font-weight: 700; background: #fff3c9; box-shadow: inset 0 0 0 2px #f5b400; }
+.md-chosen .md-bar { background: var(--color); }
+.md-mark { text-align: right; font: 600 .85em var(--font); }
+.md-caption { font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.md-content pre {
+  flex: 1; min-height: 0; margin: .2rem 0 0; padding: .5rem .8rem; overflow: auto;
+  font: .86rem/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere;
+  background: var(--page-bg); border: 1px solid var(--card-border); border-radius: 8px;
+}
+
+.md-diagram:not(.md-grouped) .md-actor { position: relative; }
+.md-diagram:not(.md-grouped) .md-has { position: absolute; right: .3rem; bottom: -.75rem; font-size: .7rem; }
+@media (min-width: 1101px) { .md-diagram:not(.md-grouped) .md-has { right: -.5rem; top: -.5rem; bottom: auto; } }   /* away from the messages */
+@media (max-width: 1100px) {
+  .md-actor { position: relative; }
+  .md-has { position: absolute; right: 0; bottom: -.75rem; padding: 0 .45em; font-size: .62rem; }   /* a badge on the lower edge */
+  .md-grouped.with-attack { --strip: calc(1.5rem - var(--side)); }
+  .md-diagram > .attack { top: .1rem; right: .05rem; }           /* inside the diagram, which hides what is outside */
+  .md-diagram > .attack svg { width: 1.45rem; height: 1.45rem; }
+}
+@media (max-height: 760px) { .md-grouped .md-action .md-label { padding: .15rem .6rem; } .md-grouped .md-label { line-height: 1.1; bottom: calc(26% + .4rem); } .md-grouped .md-action .md-label { bottom: auto; } .md-grouped .md-repeat { padding: 0 .6em; font-size: .72em; } }
+@media (max-width: 700px) {
+  .animation { gap: .4rem; }
+  .md-diagram { padding: .4rem .3rem 0; }
+  .md-diagram.md-grouped { --side: .3rem; --step: .13rem; }
+  .md-grouped .md-actor { font-size: .7rem; }
+  .md-bars, .md-packet { overflow: visible; }
+  .md-bars { font-size: .8rem; }
+  .md-packet { margin-top: .4rem; --header: 2.2rem; --band: .4rem; }
+  .md-level { grid-template-columns: 3.7rem minmax(0, 1fr); font-size: .74rem; }
+  .md-data { font-size: .68rem; }
+  .md-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .md-short { display: inline; }
+  .md-actor { font-size: .8rem; padding: .3rem .1rem; }
+  .md-label { font-size: .86rem; }
+  .md-number { width: 1.35rem; height: 1.35rem; font-size: .75rem; }
+  .md-text { height: 38%; display: block; overflow: auto; padding: .6rem .7rem; }
+  .md-explain, .md-content pre { overflow: visible; }
+  .md-content pre { font-size: .8rem; }
+}
+@media (prefers-reduced-motion: reduce) { .md-diagram * { transition: none !important; } }
