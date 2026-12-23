@@ -1,5 +1,5 @@
 /* Draws message diagrams. The data come from kind.py. */
-StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, parts, steps }) => {
+StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, parts, steps, files, cryptos }) => {
   const add = (parent, className, text = "", tag = "div") => {
     const element = document.createElement(tag);
     element.className = className;
@@ -7,7 +7,24 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, par
     parent.append(element);
     return element;
   };
-  const center = (actor) => ((actor + 0.5) / actors.length) * 100; // in % of the width
+  // In % of the width. A part can show only some of the actors.
+  const center = (actor, shown) => ((shown.indexOf(actor) + 0.5) / shown.length) * 100;
+
+  // ---- Files: the color is the type of cryptography, a dark color with a crossed-out eye is a secret
+  const EYE = '<svg class="md-eye" viewBox="0 0 24 24" role="img" aria-label="secret"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 21 20 3"/></svg>';
+  function addFile(parent, name) {
+    const { crypto, secret } = files[name], colors = crypto.map((c) => cryptos[c].color);
+    const chip = add(parent, `md-file${secret ? " md-secret" : ""}${colors[1] ? " md-mixed" : ""}`, "", "span");
+    chip.style.setProperty("--color", colors[0]);
+    chip.style.setProperty("--other", colors[1] ?? colors[0]);
+    if (secret) chip.innerHTML = EYE;
+    add(chip, "", name, "span");
+    chip.title = `${name}: ${crypto.map((c) => cryptos[c].name).join(", ")}${secret ? ", secret" : ""}`;
+    return chip;
+  }
+  const withFiles = Object.keys(files).length > 0;
+  container.classList.toggle("md-crypto", withFiles);
+  const CHANNELS = { secure: "secure channel", public: "public, not modifiable", untrusted: "not trusted" };
 
   // ---- Diagram
   const diagram = add(container, "md-diagram");
@@ -34,13 +51,38 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, par
     add(head, "md-short", actor.short, "span").setAttribute("aria-hidden", "true");
     if (steps.some((step) => step.marks[i])) add(head, "md-has", "", "b");
     const line = add(stage, "md-line");
-    line.style.left = `${center(i)}%`;
+    if (withFiles) add(head, "md-files");
     for (const part of [head, line]) part.style.setProperty("--color", actor.color);
     return [head, line];
   });
 
+  const legend = add(diagram, "md-legend");
+  legend.hidden = !withFiles;
+
+  // At the beginning of a part: its actors, with the place for all the files that they will have.
+  let part = null;
+  function openPart({ part: number, shown }) {
+    if (part === number) return;
+    part = number;
+    const own = steps.filter((s) => s.part === number);
+    actorParts.forEach(([head, line], i) => {
+      for (const element of [head, line]) element.hidden = !shown.includes(i);
+      line.style.left = `${center(i, shown)}%`;
+      const box = head.querySelector(".md-files");
+      box?.replaceChildren();
+      if (box) for (const name of new Set(own.flatMap((s) => s.owned[i]))) addFile(box, name).dataset.name = name;
+    });
+    legend.replaceChildren();
+    const names = [...new Set(own.flatMap((s) => s.owned.flat()))];
+    for (const [id, { name, color }] of Object.entries(cryptos)) {
+      if (names.some((n) => files[n].crypto.includes(id))) add(legend, "md-key", name, "span").style.setProperty("--color", color);
+    }
+    if (names.some((n) => files[n].secret)) add(legend, "md-key md-key-secret", "Secret", "span").insertAdjacentHTML("afterbegin", EYE);
+  }
+
   const rows = steps.map((step, i) => {
     const [from, to = from] = step.actors;
+    const at = (actor) => center(actor, step.shown);
     const action = step.actors.length === 1;
     const row = add(stage, `md-row ${action ? "md-action" : "md-message"}`);
     row.style.setProperty("--color", actors[from].color);
@@ -59,13 +101,17 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, par
       const arrow = add(row, "md-arrow");
       arrow.classList.toggle("md-left", to < from);
       arrow.classList.toggle("md-reply", step.reply);
-      arrow.style.left = `${Math.min(center(from), center(to))}%`;
-      arrow.style.width = `${Math.abs(center(from) - center(to))}%`;
+      arrow.style.left = `${Math.min(at(from), at(to))}%`;
+      arrow.style.width = `${Math.abs(at(from) - at(to))}%`;
       add(arrow, "md-shaft");
+      if (step.channel) {
+        row.classList.add("md-channel", `md-${step.channel}`);
+        add(arrow, "md-channel-name", CHANNELS[step.channel], "span");
+      }
       if (step.outcome) add(arrow, "md-cross", "✗", "span");
-      add(row, "md-number", i + 1, "span").style.left = `${center(from)}%`;
+      add(row, "md-number", i + 1, "span").style.left = `${at(from)}%`;
     }
-    return { row, label, from, to };
+    return { row, label, from: at(from), to: at(to) };
   });
 
   // Labels are centered on their arrow, but never leave the diagram.
@@ -73,9 +119,9 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, par
     const width = stage.clientWidth;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     for (const { label, from, to } of rows) {
-      const span = (Math.abs(center(from) - center(to)) / 100) * width;
+      const span = (Math.abs(from - to) / 100) * width;
       label.style.maxWidth = `${Math.min(width - 8, Math.max(span - 3 * rem, 27 * rem))}px`;
-      const middle = ((center(from) + center(to)) / 200) * width;
+      const middle = ((from + to) / 200) * width;
       const left = middle - label.offsetWidth / 2;
       label.style.left = `${Math.max(4, Math.min(left, width - label.offsetWidth - 4))}px`;
     }
@@ -84,7 +130,7 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, par
   function room() {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     let count = visible;
-    while (count > 2 && stage.clientHeight / count < 2.4 * rem) count--;
+    while (count > (withFiles ? 1 : 2) && stage.clientHeight / count < (withFiles ? 2.75 : 2.4) * rem) count--;
     stage.style.setProperty("--visible", count);
     return count;
   }
@@ -102,6 +148,7 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, par
   const who = add(left, "md-caption");
   const explain = add(left, "");
   const right = add(text, "md-content");
+  const call = add(right, "md-call");
   const caption = add(right, "md-caption");
   const content = add(right, "", "", "pre");
   content.tabIndex = 0; // so that the keyboard can scroll it
@@ -109,6 +156,43 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, par
   const bars = add(right, "md-bars");
 
   const wire = add(text, "md-packet");
+  const list = add(text, "md-list");                 // on phones, the names of the files
+
+  // The function with its files: inputs, then the files that it creates. A text is between quotes.
+  function drawCall({ call: made }) {
+    call.replaceChildren();
+    call.hidden = !made;
+    if (!made) return;
+    const put = (values) => values.forEach((value, i) => {
+      if (i) call.append(", ");
+      value.startsWith("'") ? call.append(value.slice(1, -1)) : addFile(call, value);
+    });
+    add(call, "", made.name, "b");
+    call.append("(");
+    put(made.inputs);
+    call.append(")");
+    if (!made.outputs.length) return;
+    add(call, "md-gives", " → ", "span");
+    put(made.outputs);
+  }
+
+  function drawFiles({ owned, fresh, used, shown }) {
+    const isIn = (pairs, actor, name) => pairs.some(([a, n]) => a === actor && n === name);
+    list.replaceChildren();
+    list.hidden = !withFiles;
+    actorParts.forEach(([head], i) => {
+      for (const chip of head.querySelectorAll(".md-file")) {
+        const { name } = chip.dataset;
+        chip.classList.toggle("md-absent", !owned[i].includes(name));
+        chip.classList.toggle("md-new", isIn(fresh, i, name));
+        chip.classList.toggle("md-used", isIn(used, i, name));
+      }
+      if (!withFiles || !shown.includes(i) || !owned[i].length) return;
+      const line = add(list, "");
+      add(line, "", `${actors[i].name}: `, "b");
+      for (const name of owned[i]) addFile(line, name);
+    });
+  }
 
   // Two actors can have the same name in different groups: "Client TLS", "Server TLS".
   const fullName = (i) => {
@@ -153,7 +237,9 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, par
   }
 
   function show(number, moving) {
-    const current = number - 1, count = room();
+    const current = number - 1;
+    openPart(steps[current]);                      // it changes the room for the messages
+    const count = room();
     last = number;
     const first = Math.max(steps[current].start, number - count);
     container.classList.toggle("md-still", !moving);
@@ -167,6 +253,8 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, par
       row.setAttribute("aria-hidden", hidden);
     });
     const step = steps[current];
+    drawFiles(step);
+    drawCall(step);
     actorParts.forEach((parts, i) =>
       parts.forEach((part) => part.classList.toggle("md-involved", step.actors.includes(i))));
 
@@ -175,7 +263,9 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, par
     explain.innerHTML = step.explain;
     content.textContent = step.content;
     const several = step.words.length > 0;           // then the content is the text before the next word
-    caption.textContent = !several ? "Message content" : step.content ? "Next word after " : "Next word";
+    caption.hidden = !step.content && !several || !!step.call;
+    content.style.display = step.content ? "" : "none";
+    caption.textContent = !several ? (withFiles ? "Content" : "Message content") : step.content ? "Next word after " : "Next word";
     if (several && step.content) add(caption, "md-before", step.content, "b");
     content.hidden = several;
     drawBars(step);
@@ -184,7 +274,7 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, par
       const mark = head.querySelector(".md-has");
       if (mark) mark.textContent = step.marks[i];
     });
-    right.hidden = !step.content && !several;
+    right.hidden = !step.content && !several && !step.call;
     for (const part of [text, left, content, bars]) part.scrollTop = 0;
     placeLabels();                                 // the current label is bold, thus wider
   }

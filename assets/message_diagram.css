@@ -85,6 +85,66 @@
 .md-cross { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); font-size: 1.35rem; line-height: 1; font-weight: 800; color: #c00000; }
 .md-still * { transition: none !important; }
 
+/* ---------- Files: the color is the type of cryptography (settings.toml) */
+.md-actor[hidden], .md-line[hidden], .md-legend[hidden], .md-call[hidden], .md-list[hidden] { display: none; }
+.md-file {
+  display: inline-flex; align-items: center; gap: .3em; max-width: 100%; padding: .05em .5em; border-radius: 5px;
+  font: 600 .74rem/1.4 var(--mono); overflow-wrap: anywhere; text-align: left; color: var(--ink);
+  border: 1.5px solid var(--color); background: color-mix(in srgb, var(--color) 14%, white);
+}
+.md-secret { color: #fff; background: var(--color); }                     /* only its owner may have it */
+.md-mixed { border-image: linear-gradient(90deg, var(--color) 50%, var(--other) 50%) 1; background: linear-gradient(90deg, color-mix(in srgb, var(--color) 22%, white) 50%, color-mix(in srgb, var(--other) 22%, white) 50%); }
+.md-eye { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.md-files { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem .5rem; margin-top: .25rem; }
+.md-files .md-file { transition: opacity .3s, box-shadow .3s; }
+.md-absent { opacity: 0; }
+.md-used { box-shadow: 0 0 0 1px #fff, 0 0 0 3px #37474f; }               /* the function reads it, or it is sent */
+.md-new { box-shadow: 0 0 0 1px #fff, 0 0 0 4px #f5b400; }                /* just created or received */
+.md-legend { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.1rem; padding: .1rem 0 .25rem; font-size: .72rem; line-height: 1.2rem; color: var(--muted); }
+.md-key { display: inline-flex; align-items: center; gap: .35em; }
+.md-key:not(.md-key-secret)::before { content: ""; width: .8em; height: .8em; border-radius: 3px; background: var(--color); }
+.md-key-secret .md-eye { padding: .1em; box-sizing: content-box; color: #fff; background: #333; border-radius: 3px; }
+.md-call { margin-bottom: .3rem; font: .84rem/1.8 var(--mono); }
+.md-call .md-file { font-size: inherit; line-height: 1.35; vertical-align: middle; }
+.md-gives { font-weight: 800; }
+.md-list { display: none; }
+
+/* Less space for the texts, more for the files */
+.md-crypto .md-content pre { padding: .35rem .7rem; font-size: .8rem; line-height: 1.38; }
+.md-crypto .md-actor { padding-top: .2rem; line-height: 1.15; }
+@media (max-height: 800px) and (min-width: 701px) {
+  .md-files { gap: .22rem .42rem; margin-top: .15rem; }
+  .md-files .md-file { font-size: .67rem; line-height: 1.25; padding: 0 .4em; }
+  .md-crypto .md-action .md-label { padding: .15rem .6rem; }
+  .md-crypto .md-diagram { padding-top: .35rem; }
+  .md-crypto .md-text { padding: .5rem .9rem; }
+  .md-crypto .md-content pre { padding: .25rem .6rem; line-height: 1.33; }
+  .md-crypto .md-explain p { line-height: 1.4; }
+  .md-crypto .md-call { margin-bottom: .15rem; font-size: .8rem; line-height: 1.6; }
+}
+@media (max-height: 700px) and (min-width: 701px) { .md-legend { display: none; } }
+
+/* ---------- Channels: who can read or modify what is sent */
+.md-channel .md-label { bottom: calc(26% + .62rem); }
+.md-channel-name {
+  position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); padding: 0 .6em; white-space: nowrap;
+  font-size: .7rem; line-height: 1.05rem; font-weight: 700; color: #fff; background: var(--channel); border-radius: 99px;
+}
+.md-left .md-channel-name { transform: translate(-50%, -50%) scaleX(-1); }
+.md-row:not(.md-current) .md-channel-name { background: color-mix(in srgb, var(--channel) 60%, white); }
+.md-channel { --channel: #2e7d32; }
+.md-channel.md-public { --channel: #1565c0; }
+.md-channel.md-untrusted { --channel: #c62828; }
+.md-channel .md-shaft { border-top-color: var(--channel); }
+.md-channel .md-shaft::after { border-left-color: var(--channel); }
+.md-channel:not(.md-current) .md-shaft { opacity: .5; }
+/* secure: a closed pipe */
+.md-channel.md-secure .md-shaft { inset: -.42rem .55rem auto 0; height: .84rem; border: 2px solid var(--channel); border-radius: 99px; background: color-mix(in srgb, var(--channel) 30%, white); }
+.md-channel.md-secure .md-shaft::after { top: 50%; right: -.62rem; border-width: .6rem 0 .6rem .75rem; }
+/* not trusted: a wavy line */
+.md-untrusted .md-shaft { inset: -5px .7rem auto 0; height: 10px; border: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='10'%3E%3Cpath d='M0 5q5-7 10 0t10 0' fill='none' stroke='%23c62828' stroke-width='2.6'/%3E%3C/svg%3E") left center repeat-x; }
+.md-untrusted .md-shaft::after { top: 50%; right: -.7rem; }
+
 /* ---------- Text: fixed height, long contents scroll inside */
 .md-text { flex: none; height: clamp(11rem, 33vh, 19rem); display: flex; gap: 1.2rem; padding: .7rem 1rem; }
 @media (min-width: 1101px) { .parts:not([hidden]) ~ .animation .md-text { height: clamp(11rem, 30vh, 19rem); } }
@@ -152,5 +212,11 @@
   .md-text { height: 38%; display: block; overflow: auto; padding: .6rem .7rem; }
   .md-explain, .md-content pre { overflow: visible; }
   .md-content pre { font-size: .8rem; }
+  .md-files .md-file { width: 1.1rem; height: 1.1rem; padding: 0; justify-content: center; }   /* only the color and the eye */
+  .md-files .md-file > span { display: none; }
+  .md-legend { gap: 0 .6rem; font-size: .62rem; line-height: 1rem; }
+  .md-list { display: block; margin-top: .5rem; font-size: .8rem; line-height: 1.7; }
+  .md-list .md-file { margin-right: .3rem; vertical-align: middle; }
+  .md-channel-name { font-size: .62rem; }
 }
 @media (prefers-reduced-motion: reduce) { .md-diagram * { transition: none !important; } }
