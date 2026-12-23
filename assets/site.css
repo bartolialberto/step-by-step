@@ -102,6 +102,19 @@ code { font-family: var(--mono); font-size: .88em; background: var(--page-bg); p
 .parts button[aria-current] { color: #fff; font-weight: 600; background: var(--brand-700); border-color: var(--brand-700); }
 .parts span { margin-left: .35em; }
 
+/* Views of the same example: one is always pressed */
+.views { flex: none; display: flex; --view: var(--brand-500); }
+.views[hidden] { display: none; }
+.views button {
+  flex: 1; padding: .2rem .9rem; cursor: pointer; white-space: nowrap; font: 600 .85rem/1.6 var(--font);
+  --strong: color-mix(in srgb, var(--view) 65%, black);       /* --view: the color of the view */
+  color: var(--strong); background: color-mix(in srgb, var(--view) 18%, white); border: 1px solid var(--strong); border-left-width: 0;
+}
+.views button:first-child { border-left-width: 1px; border-radius: 8px 0 0 8px; }
+.views button:last-child { border-radius: 0 8px 8px 0; }
+.views button:hover { background: color-mix(in srgb, var(--view) 34%, white); }
+.views button[aria-pressed="true"] { color: #fff; background: var(--strong); }
+
 /* Malicious attempts: a red icon in a strip on the right of the main drawing */
 .with-attack { position: relative; }
 .with-attack.with-attack { padding-right: 7rem; }
