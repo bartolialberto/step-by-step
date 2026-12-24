@@ -1,5 +1,5 @@
 /* Draws message diagrams. The data come from kind.py. */
-StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, parts, steps, files, cryptos }) => {
+StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, areas, veil, parts, steps, files, cryptos }) => {
   const add = (parent, className, text = "", tag = "div") => {
     const element = document.createElement(tag);
     element.className = className;
@@ -45,6 +45,33 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, par
     frame.style.setProperty("--color", group.color);
     add(frame, "md-group-name", group.name, "span");
   }
+  // Bands behind the actors of an organization: the same place behind the boxes, behind the lines and in the row of the names.
+  const areaNames = add(diagram, "md-area-names");
+  areaNames.hidden = !areas.length;
+  diagram.classList.toggle("md-with-areas", areas.length > 0);
+  const bands = areas.map((area) => [heads, stage, areaNames].map((parent) => {
+    const band = add(parent, "md-area");
+    band.style.setProperty("--color", area.color);
+    if (parent !== areaNames) return band;
+    add(band, "md-long", area.name, "span");
+    add(band, "md-short", area.short, "span").setAttribute("aria-hidden", "true");
+    return band;
+  }));
+
+  // The veil covers the actors that cannot be seen from the organization, in the steps that ask for it.
+  const veils = steps.some((step) => step.veil >= 0) ? [heads, stage, areaNames].map((parent) => add(parent, "md-veil")) : [];
+  if (veils.length) {
+    const words = add(veils[1], "md-veil-text");
+    add(words, "md-long", veil.text, "span");
+    add(words, "md-short", veil.short, "span").setAttribute("aria-hidden", "true");
+  }
+  function drawVeil({ veil: last, shown }) {
+    for (const part of veils) {
+      part.hidden = last < 0;
+      part.style.left = `${((shown.indexOf(last) + 1) / shown.length) * 100}%`;
+    }
+  }
+
   const actorParts = actors.map((actor, i) => {
     const head = add(heads, "md-actor");
     add(head, "md-long", actor.name, "span");
@@ -52,6 +79,7 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, par
     if (steps.some((step) => step.marks[i])) add(head, "md-has", "", "b");
     const line = add(stage, "md-line");
     if (withFiles) add(head, "md-files");
+    if (steps.some((step) => step.identity[i])) add(head, "md-identity");
     for (const part of [head, line]) part.style.setProperty("--color", actor.color);
     return [head, line];
   });
@@ -71,6 +99,14 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, par
       const box = head.querySelector(".md-files");
       box?.replaceChildren();
       if (box) for (const name of new Set(own.flatMap((s) => s.owned[i]))) addFile(box, name).dataset.name = name;
+    });
+    areas.forEach((area, i) => {
+      const places = area.actors.filter((a) => shown.includes(a)).map((a) => shown.indexOf(a));
+      for (const band of bands[i]) {
+        band.hidden = !places.length;
+        band.style.left = `${(Math.min(...places) / shown.length) * 100}%`;
+        band.style.width = `${(places.length / shown.length) * 100}%`;
+      }
     });
     legend.replaceChildren();
     const names = [...new Set(own.flatMap((s) => s.owned.flat()))];
@@ -141,6 +177,23 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, par
   }).observe(stage);
   document.fonts?.ready.then(placeLabels);
 
+  // ---- Infection chain: the payloads executed so far, each with its role
+  const chain = add(container, "md-chain");
+  function drawChain({ chain: payloads, part: number }) {
+    chain.hidden = !steps.some((s) => s.part === number && s.chain.length);
+    chain.replaceChildren();
+    add(chain, "md-caption", "Infection chain", "span");
+    if (!payloads.length) add(chain, "md-not-yet", "not started yet", "span");
+    payloads.forEach(([role, name], i) => {
+      if (i) add(chain, "md-gives", "→", "span");
+      const { name: roleName, color } = cryptos[`payload-${role}`];
+      const item = add(chain, "md-payload", "", "span");
+      item.style.setProperty("--color", color);
+      add(item, "", name, "b");
+      add(item, "", roleName, "small");
+    });
+  }
+
   // ---- Text
   const text = add(container, "md-text");
   text.setAttribute("aria-live", "polite");
@@ -194,6 +247,25 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, par
     });
   }
 
+  // The current name or address of an actor. When it changes, the pattern of the box and of the line changes too.
+  function drawIdentity({ identity, part: number }) {
+    const own = steps.filter((s) => s.part === number);
+    actorParts.forEach(([head, line], i) => {
+      const box = head.querySelector(".md-identity"), now = identity[i];
+      if (!box) return;
+      box.style.minHeight = `${Math.max(...own.map((s) => s.identity[i]?.lines.length ?? 0))}lh`;    // the boxes do not grow later
+      box.replaceChildren();
+      for (const text of now?.lines ?? []) {
+        const row = add(box, now.new.includes(text) ? "md-changed" : "", "", "span");
+        text.split(/(?=[.:])/).forEach((piece, n) => {     // on phones a line can break before a dot
+          if (n) row.append(document.createElement("wbr"));
+          row.append(piece);
+        });
+      }
+      for (const part of [head, line]) part.dataset.pattern = now ? now.version % 4 : 0;
+    });
+  }
+
   // Two actors can have the same name in different groups: "Client TLS", "Server TLS".
   const fullName = (i) => {
     const group = groups.filter((g) => g.first <= i && i <= g.last).at(-1);
@@ -238,6 +310,8 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, par
 
   function show(number, moving) {
     const current = number - 1;
+    drawChain(steps[current]);                     // before room(): the strip takes some height
+    drawIdentity(steps[current]);
     openPart(steps[current]);                      // it changes the room for the messages
     const count = room();
     last = number;
@@ -254,6 +328,7 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, par
     });
     const step = steps[current];
     drawFiles(step);
+    drawVeil(step);
     drawCall(step);
     actorParts.forEach((parts, i) =>
       parts.forEach((part) => part.classList.toggle("md-involved", step.actors.includes(i))));
@@ -265,7 +340,8 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, par
     const several = step.words.length > 0;           // then the content is the text before the next word
     caption.hidden = !step.content && !several || !!step.call;
     content.style.display = step.content ? "" : "none";
-    caption.textContent = !several ? (withFiles ? "Content" : "Message content") : step.content ? "Next word after " : "Next word";
+    caption.textContent = !several ? step.content_name || (withFiles || step.actors.length === 1 ? "Content" : "Message content") : step.content ? "Next word after " : "Next word";
+    caption.classList.toggle("md-named", !several && !!step.content_name);
     if (several && step.content) add(caption, "md-before", step.content, "b");
     content.hidden = several;
     drawBars(step);

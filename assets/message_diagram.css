@@ -124,6 +124,57 @@
 }
 @media (max-height: 700px) and (min-width: 701px) { .md-legend { display: none; } }
 
+/* ---------- Bands behind the actors of an organization */
+.md-area { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--color) 13%, white); }
+.md-area[hidden], .md-area-names[hidden] { display: none; }
+.md-heads > .md-area { top: -.6rem; bottom: -1px; z-index: -1; border-radius: 10px 10px 0 0; }
+.md-heads { isolation: isolate; }
+.md-area-names { flex: none; position: relative; height: 1.15rem; margin-bottom: .25rem; }
+.md-area-names .md-area { border-radius: 0 0 10px 10px; text-align: center; white-space: nowrap; font-size: .76rem; line-height: 1.1rem; font-weight: 700; color: color-mix(in srgb, var(--color) 75%, black); }
+.md-with-areas .md-message .md-label { background: rgb(255 255 255 / .82); }
+@media (max-width: 1000px) { .md-area-names .md-long { display: none; } .md-area-names .md-short { display: inline; } .md-area-names .md-area { font-size: .68rem; } }
+
+/* ---------- What cannot be seen from the organization */
+.md-veil { position: absolute; top: 0; bottom: 0; right: 0; z-index: 3; background: repeating-linear-gradient(45deg, rgb(120 130 140 / .72) 0 9px, rgb(236 239 241 / .72) 9px 20px); transition: left .5s ease; }
+.md-veil[hidden] { display: none; }
+.md-heads > .md-veil { top: -.6rem; bottom: -1px; }
+.md-current { z-index: 4; }
+.md-veil-text { position: absolute; left: 50%; top: .5rem; transform: translateX(-50%); width: max-content; max-width: calc(100% - .5rem); padding: .15rem .6rem; text-align: center; font-size: .88rem; line-height: 1.25; font-weight: 700; color: #fff; background: #455a64; border-radius: 6px; }
+.md-area-names .md-veil { border-radius: 0 0 10px 0; }
+
+/* ---------- The name or address of an actor: another pattern when it changes */
+.md-identity { display: flex; flex-direction: column; align-items: center; margin-top: .15rem; font: 600 .74rem/1.35 var(--mono); }
+.md-identity span { padding: 0 .35em; border-radius: 4px; background: rgb(255 255 255 / .85); }
+.md-identity .md-changed { background: #ffe082; box-shadow: 0 0 0 2px #f5b400; }
+.md-actor { --mark: color-mix(in srgb, var(--color) 34%, white); }
+.md-actor[data-pattern="1"] { background-image: repeating-linear-gradient(45deg, var(--mark) 0 5px, transparent 5px 13px); }
+.md-actor[data-pattern="2"] { background-image: radial-gradient(var(--mark) 32%, transparent 36%); background-size: 11px 11px; }
+.md-actor[data-pattern="3"] { background-image: repeating-linear-gradient(0deg, var(--mark) 0 2px, transparent 2px 9px), repeating-linear-gradient(90deg, var(--mark) 0 2px, transparent 2px 9px); }
+.md-actor[data-pattern]:not([data-pattern="0"]) > :is(.md-long, .md-short) { padding: 0 .35em; border-radius: 4px; background: rgb(255 255 255 / .85); }
+.md-actor.md-involved { --mark: color-mix(in srgb, var(--color) 60%, white); }
+.md-line[data-pattern="1"] { border-left-style: dotted; border-left-width: 4px; }
+.md-line[data-pattern="2"] { border-left-style: double; border-left-width: 5px; }
+.md-line[data-pattern="3"] { border-left-style: solid; border-left-width: 1px; }
+
+@media (max-width: 850px) and (min-width: 701px) { .md-with-areas .md-actor { padding-inline: .1rem; font-size: .8rem; } }
+
+@media (max-height: 760px) and (min-width: 701px) { .md-with-areas .md-actor { padding-block: .2rem; font-size: .88rem; line-height: 1.15; } .md-with-areas .md-action .md-label { padding: .15rem .6rem; } }
+
+/* The content with an explicit name, written as it is */
+.md-caption.md-named { font-size: .84rem; letter-spacing: 0; text-transform: none; }
+
+/* ---------- Infection chain: a strip between the diagram and the text */
+.md-chain { flex: none; display: flex; align-items: center; gap: .3rem .6rem; min-height: 2.15rem; padding: .2rem 1rem; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.md-chain[hidden] { display: none; }
+.md-chain .md-caption { margin-right: .4rem; }
+.md-payload { display: inline-flex; align-items: baseline; gap: .55em; padding: .1em .7em; line-height: 1.35; border: 2px solid var(--color); border-radius: 7px; background: color-mix(in srgb, var(--color) 12%, white); }
+.md-payload b { font: 700 .84rem/1.4 var(--mono); }
+.md-payload small { font-size: .74rem; color: color-mix(in srgb, var(--color) 75%, black); }
+.md-not-yet { font-size: .84rem; color: var(--muted); }
+.md-payload small, .md-payload b { white-space: nowrap; }
+@media (max-width: 1000px) { .md-chain:not(:has(.md-not-yet)) .md-caption { display: none; } }
+@media (max-width: 850px) and (min-width: 701px) { .md-chain { gap: .3rem; padding: .2rem .6rem; } .md-payload { padding: .1em .45em; gap: .4em; } .md-payload b { font-size: .76rem; } .md-payload small { font-size: .68rem; } }
+
 /* ---------- Channels: who can read or modify what is sent */
 .md-channel .md-label { bottom: calc(26% + .62rem); }
 .md-channel-name {
@@ -218,5 +269,18 @@
   .md-list { display: block; margin-top: .5rem; font-size: .8rem; line-height: 1.7; }
   .md-list .md-file { margin-right: .3rem; vertical-align: middle; }
   .md-channel-name { font-size: .62rem; }
+  .md-identity { margin-top: 0; font-size: .53rem; line-height: 1.15; letter-spacing: -.02em; }
+  .md-identity span { padding: 0; }
+  .md-veil-text { padding: .1rem .2rem; font-size: .66rem; }
+  .md-with-areas .md-actor { padding: .2rem .05rem; }
+  .md-with-areas .md-action .md-label { padding: .1rem .5rem; font-size: .82rem; line-height: 1.1; }
+  .md-area-names { height: .95rem; }
+  .md-area-names .md-area { font-size: .6rem; line-height: .95rem; }
+  .md-chain { gap: .25rem; min-height: 2.6rem; padding: .2rem .3rem; justify-content: center; }
+  .md-chain .md-caption { display: none; }
+  .md-chain:has(.md-not-yet) .md-caption { display: inline; }
+  .md-payload { flex-direction: column; align-items: center; gap: 0; padding: .05rem .35rem; min-width: 0; text-align: center; }
+  .md-payload b { font-size: .68rem; line-height: 1.25; }
+  .md-payload small { font-size: .62rem; line-height: 1.2; }
 }
 @media (prefers-reduced-motion: reduce) { .md-diagram * { transition: none !important; } }
