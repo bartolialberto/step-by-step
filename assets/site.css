@@ -91,6 +91,7 @@ code { font-family: var(--mono); font-size: .88em; background: var(--page-bg); p
 .player { height: 100vh; height: 100dvh; min-height: 34rem; display: flex; flex-direction: column; }
 .example { flex: 1; min-height: 0; width: 100%; max-width: 96rem; margin: 0 auto; padding: .6rem 1rem .7rem; display: flex; flex-direction: column; gap: .6rem; }
 .step-title { margin: 0; padding: 0 .3rem; font-size: 1.5rem; line-height: 1.25; font-weight: 800; letter-spacing: -.015em; color: var(--brand-900); }
+.step-title.long { font-size: 1.12rem; line-height: 1.875rem; }      /* as high as a normal one */
 /* Parts of the example: each button goes to the first step of its part */
 .parts { flex: none; display: flex; gap: .5rem; }
 .parts[hidden] { display: none; }
@@ -162,6 +163,7 @@ code { font-family: var(--mono); font-size: .88em; background: var(--page-bg); p
   .heading { margin: 0 .6rem; padding: 0; border: 0; }
   .heading h1 { font-size: .92rem; line-height: 1.15; white-space: normal; }
   .step-title { display: flex; align-items: center; height: 2.4em; font-size: 1.1rem; line-height: 1.2; }  /* two lines */
+  .step-title.long { height: 2.28rem; margin: .18rem 0; font-size: .95rem; line-height: 1.2; }
   .controls { flex-wrap: wrap; justify-content: space-between; gap: 0 .5rem; }
   .controls > button { padding: .4rem .6rem; }
   .controls output { min-width: 0; font-size: .85rem; }

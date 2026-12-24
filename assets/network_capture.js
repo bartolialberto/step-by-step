@@ -1,5 +1,5 @@
 /* Draws network captures. The data come from kind.py. */
-StepByStep.kinds["network-capture"] = (container, { visible, colors, actors, views, frames, meanings }, go) => {
+StepByStep.kinds["network-capture"] = (container, { visible, colors, areas, actors, views, frames, meanings }, go) => {
   const add = (parent, className, text = "", tag = "div") => {
     const element = document.createElement(tag);
     element.className = className;
@@ -26,9 +26,23 @@ StepByStep.kinds["network-capture"] = (container, { visible, colors, actors, vie
     const panel = add(diagram, "nc-panel");
     const heads = add(panel, "nc-heads");
     const stage = add(panel, "nc-stage");
+    if (view.id === "frames") panel.classList.add("nc-frames");
     // Actors with the same "column" share a place.
     const columns = [...new Set(view.actors.map((i) => actors[i].column))];
     const center = (actor) => ((columns.indexOf(actors[actor].column) + 0.5) / columns.length) * 100;
+    // In the view Frames, stripes beyond the middle of the router: the frames of the capture do not get there.
+    const names = view.id === "frames" ? add(panel, "nc-areas") : null;
+    if (names) {
+      const border = view.border == null ? 100 : center(view.border);
+      add(names, "", areas.local, "span").style.width = `${border}%`;      // the other name takes the rest
+      if (border < 100) {
+        add(names, "nc-remote", areas.remote, "span");
+        const area = document.createElement("div");
+        area.className = "nc-stripes";
+        area.style.left = `${border}%`;
+        panel.prepend(area);
+      }
+    }
     // Who is in each column at each step: the last one used in the same part.
     const present = [];
     const starts = [];
@@ -67,7 +81,11 @@ StepByStep.kinds["network-capture"] = (container, { visible, colors, actors, vie
       jump.title = `Go to step ${i + 1}`;
       jump.setAttribute("aria-label", `Go to step ${i + 1}: ${step.title}`);
       row.addEventListener("click", () => go(i + 1));
-      const label = add(row, "nc-label", step.title);
+      const label = add(row, "nc-label", step.suffix ? "" : step.title);
+      if (step.suffix) {                    // when there is little room, only the beginning is cut
+        add(label, "nc-begin", step.title.slice(0, -step.suffix.length), "span");
+        add(label, "", step.suffix, "span");
+      }
       if (step.type === "note") label.prepend("··· ");
       const [from, to] = step.actors;
       const router = step.router ?? null;
@@ -84,8 +102,8 @@ StepByStep.kinds["network-capture"] = (container, { visible, colors, actors, vie
           // In the view Frames, only the piece between the host and the router is in the capture.
           const pieces = router === null ? [[a, b]] : [[a, router], [router, b]];
           for (const [c, d] of pieces) {
-            const beyond = router !== null && c !== 0 && d !== 0;
-            arrow(c, d, beyond ? "nc-beyond" : "").style.setProperty("--k", k);
+            const beyond = !(actors[c].local && actors[d].local);
+            arrow(c, d, beyond ? "nc-beyond" : "").style.setProperty("--k", step.one_way ? k + 1.4 - (step.arrows.length - 1) / 2 : k);
           }
         });
         (step.ports ?? []).forEach((port, k) => {      // next to the client, next to the server
@@ -96,25 +114,26 @@ StepByStep.kinds["network-capture"] = (container, { visible, colors, actors, vie
         });
       }
       if (step.type === "arrow") {
-        // In the view Frames, a frame goes only as far as the router: the rest is pale.
+        // In the view Frames, a frame goes only as far as the router: the rest is pale and dashed.
         if (router === null) arrow(from, to);
-        else if (center(router) > center(from)) (arrow(from, router), arrow(router, to, "nc-beyond"));
-        else arrow(from, router);
-        if (router !== null && from !== 0) {
-          row.querySelectorAll(".nc-arrow").forEach((e) => e.remove());
-          arrow(from, router, "nc-beyond");
-          arrow(router, to);
+        else {
+          arrow(from, router, actors[from].local ? "" : "nc-beyond");
+          arrow(router, to, actors[from].local ? "nc-beyond" : "");
         }
       }
       const number = step.type !== "note" && add(row, "nc-number", i + 1, "span");
-      if (number) number.style.left = `${center(router !== null && from !== 0 && step.type === "arrow" ? router : from)}%`;
+      if (number) number.style.left = `${center(router !== null && !actors[from].local && step.type === "arrow" ? router : from)}%`;
       return { row, jump, label, middle: (center(from) + center(to)) / 2 };
     });
 
     function placeLabels() {               // centered on their arrow, but never outside
       const width = stage.clientWidth;
+      const remote = names?.querySelector(".nc-remote");
+      if (remote) {
+        remote.textContent = areas.remote;
+        if (remote.scrollWidth > remote.clientWidth) remote.textContent = areas.remote_short;
+      }
       for (const { label, middle } of rows) {
-        label.style.maxWidth = `${width - 8}px`;
         label.style.left = `${Math.max(4, Math.min((middle / 100) * width - label.offsetWidth / 2, width - label.offsetWidth - 4))}px`;
       }
     }
@@ -175,13 +194,28 @@ StepByStep.kinds["network-capture"] = (container, { visible, colors, actors, vie
     about.replaceChildren();
     about.style.setProperty("--color", selected ? `var(--${selected.layer})` : "transparent");
     about.classList.toggle("nc-empty", !selected);
+    const summary = shown?.summary;
+    if (summary && (!selected || !selected.parent && ["dns", "arp"].includes(selected.name))) {      // the notation of the course
+      about.style.setProperty("--color", `var(--${shown.layers.at(-1).layer})`);
+      about.classList.remove("nc-empty");
+      for (const text of summary) add(about, "nc-tshark nc-summary", text, "p");
+      if (!selected) {
+        about.scrollTop = 0;
+        return;
+      }
+    }
     if (!selected) {
       add(about, "", "Click a byte or a field to see its meaning.", "p");
       return;
     }
     for (let up = selected.parent; up; up = up.parent) toggle(up, true);
     selected.row.classList.add("nc-selected");
-    write(add(about, "nc-tshark", "", "p"), selected);
+    // The box with the meaning never shows \r\n.
+    const plain = selected.text.replace(/\\r\\n$/, "") || "(empty line)";
+    if (selected.decoded) {
+      const line = add(about, "nc-tshark", selected.decoded, "p");
+      add(line, "nc-encoded", " (decoded: in the raw message it is Base64 encoded)", "span");
+    } else if (!summary || selected.parent || !["dns", "arp"].includes(selected.name)) write(add(about, "nc-tshark", "", "p"), { ...selected, text: plain });
     const meaning = meanings[selected.name];
     if (meaning) add(about, "", meaning, "p");
     about.scrollTop = 0;
@@ -256,7 +290,7 @@ StepByStep.kinds["network-capture"] = (container, { visible, colors, actors, vie
         cells.push(pair);
       });
     }
-    if (length > data.length) add(bytes, "nc-more", `... ${(length - data.length).toLocaleString("en")} more bytes, not shown`);
+    if (length > data.length) add(bytes, "nc-more", `... ${(length - data.length).toLocaleString("en")} more bytes (original message larger, not shown in full here)`);
     bytes.scrollTop = 0;
   }
   bytes.addEventListener("click", (event) => {
@@ -289,12 +323,12 @@ StepByStep.kinds["network-capture"] = (container, { visible, colors, actors, vie
       data = data.slice(offset, end);
       tree = inner;
     }
-    const build = ([text, name, start, size, children], layer, parent) => {
-      const node = { text, name, start, size, layer, parent };
+    const build = ([text, name, start, size, children, decoded], layer, parent) => {
+      const node = { text, name, start, size, layer, parent, decoded };
       node.children = children.map((child) => build(child, layer, node));
       return node;
     };
-    return { data, offset, length: view === "application" ? source.length : data.length,
+    return { data, offset, summary: frame.summary, length: view === "application" ? source.length : data.length,
       layers: tree.map(([layer, ...node]) => build(node, layer, null)) };
   }
   const trailer = (head) => (head?.[5] ?? []).filter(([, , start]) => start >= head[4]).reduce((sum, field) => sum + field[3], 0);
@@ -343,14 +377,15 @@ StepByStep.kinds["network-capture"] = (container, { visible, colors, actors, vie
     const view = views[v], step = view.steps[number - 1];
     const [from, to] = step.actors.map((i) => nameOf(view, i));
     const near = step.router != null ? nameOf(view, step.router) : null;
-    const ends = near ? (step.actors[0] === 0 ? [from, near] : [near, to]) : [from, step.broadcast ? "all (broadcast)" : to];
-    caption.textContent = step.frame ? `Frame ${step.frame} · ${ends.join(" → ")}` : step.type === "note" ? "Not shown" : `Frames ${step.frames.join(", ")} · ${from} ↔ ${to}`;
+    const ends = near ? (actors[step.actors[0]].local ? [from, near] : [near, to]) : [from, step.broadcast ? "all (broadcast)" : to];
+    caption.textContent = step.frame ? `Frame ${step.frame} · ${ends.join(" → ")}` : step.type === "note" ? "Not shown" : `Frame${step.frames.length > 1 ? "s" : ""} ${step.frames.join(", ")} · ${from} ${step.one_way ? "→" : "↔"} ${to}`;
     explain.innerHTML = step.explain;
     shown = read(view.id, step);
     selected = null;
     for (const box of [bytes, about, fields]) box.hidden = !shown;
     none.hidden = Boolean(shown);
     title.textContent = "Raw content";
+    about.classList.toggle("nc-many", shown?.summary?.length > 3);
     if (shown) {
       title.textContent = `${{ application: "Message", packets: "Packet", frames: "Frame" }[view.id]}: ${shown.length.toLocaleString("en")} bytes`;
       drawFields();

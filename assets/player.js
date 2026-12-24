@@ -97,6 +97,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const part = parts.findLastIndex((p) => p.step <= step);
     partButtons.forEach((b, i) => b.toggleAttribute("aria-current", i === part));
     $("step-title").textContent = `${step}. ${titles[step - 1]}`;
+    $("step-title").classList.toggle("long", titles[step - 1].length > 44);
     const attack = data.attacks?.[Number($("step-title").dataset.first) + step - 1];           // a malicious attempt: "attacker" or "malware"
     $("attack").hidden = !attack;
     $("attack").dataset.type = $("attack").lastElementChild.textContent = attack || "";
