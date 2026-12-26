@@ -124,7 +124,26 @@ code { font-family: var(--mono); font-size: .88em; background: var(--page-bg); p
 .attack[hidden], .attack:not([data-type="attacker"]) .attacker, .attack:not([data-type="malware"]) .malware { display: none; }
 .attack svg { display: block; width: 4.2rem; height: 4.2rem; margin: 0 auto .3rem; padding: .6rem; fill: #fff; background: #c00000; border-radius: 50%; }
 .attack .legs { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; }
+.scene { flex: 1; min-height: 0; position: relative; isolation: isolate; display: flex; flex-direction: column; }
 .animation { flex: 1; min-height: 0; }
+
+/* Introduction and lessons learned: they cover the animation, which stays below so that its measures are right */
+.with-panel .animation { visibility: hidden; }
+.panel {
+  position: absolute; inset: 0; z-index: 10; overflow: auto; padding: clamp(1.2rem, 4.5vh, 2.6rem) clamp(1.4rem, 4vw, 3.6rem);
+  font-size: 1.2rem; line-height: 1.5; background: #eceffb; border: 1px solid var(--brand-300); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.panel[hidden] { display: none; }
+.panel > * { max-width: 58rem; }
+.panel ul { margin: 0; padding-left: 1.3rem; }
+.panel li + li { margin-top: .7rem; }
+.panel li::marker { color: var(--brand-500); }
+.panel p { margin: 1.3rem 0 .5rem; }
+.panel code { background: #fff; }
+
+/* The chip of the CPU, the same in every kind that draws it */
+.cpu-chip { --edge: .4rem; background: #e4e6e5; border: var(--edge) solid #1f6b3a; border-radius: 6px; outline: calc(var(--edge) * .62) dashed #c8a43a; }
+.cpu-name { text-align: center; font-size: .85rem; font-weight: 700; line-height: 1.5; }
 
 .controls { display: flex; align-items: center; gap: .6rem; }
 .controls > button {
@@ -144,6 +163,9 @@ code { font-family: var(--mono); font-size: .88em; background: var(--page-bg); p
 .bar button.done::before { background: var(--brand-300); }
 .bar button[aria-current]::before { background: var(--brand-700); height: .95rem; }
 .bar button:hover::before { height: .95rem; }
+.bar button.end { flex: 0 0 1.05rem; }
+.bar button.end::before { width: .7rem; height: .7rem; margin: 0 auto; }
+.bar button.end[aria-current]::before { width: .95rem; height: .95rem; }
 
 @media (max-width: 900px) {
   .heading a { display: none; }           /* the topics are in the menu */
@@ -173,4 +195,11 @@ code { font-family: var(--mono); font-size: .88em; background: var(--page-bg); p
   .parts button { flex: 1 0 auto; }
   .parts button:not([aria-current]) { flex: 0 1 2.5rem; min-width: 1.6rem; }
   .parts button:not([aria-current]) span { display: none; }
+  .with-panel .parts button { flex: 1 1 0; }
+  .panel { padding: .9rem 1rem; font-size: 1.06rem; line-height: 1.4; }
+  .panel li + li { margin-top: .5rem; }
+  .panel p { margin: .7rem 0 .3rem; }
+  .panel ul { padding-left: 1.1rem; }
 }
+@media (max-width: 370px) { .panel { padding: .6rem .8rem; font-size: .93rem; line-height: 1.33; } .panel li + li { margin-top: .32rem; } }
+@media (min-width: 701px) and (max-height: 700px) { .panel { padding-top: 1.1rem; padding-bottom: .8rem; } .panel li + li { margin-top: .5rem; } .panel p { margin: .8rem 0 .4rem; } }

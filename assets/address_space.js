@@ -25,8 +25,8 @@ StepByStep.kinds["address-space"] = (container, data) => {
   /* ---------- Parts of the drawing */
   function drawCpu(parent, state, before) {
     const switched = before && before.privilege !== state.privilege;
-    const cpu = add(parent, "as-cpu");
-    add(cpu, "as-chip", several ? "V-CPU" : "CPU");
+    const cpu = add(parent, "as-cpu cpu-chip");
+    add(cpu, "as-chip cpu-name", several ? "V-CPU" : "CPU");
     const register = (name, value, changed) => {
       const row = add(cpu, "as-register");
       row.classList.toggle("as-changed", Boolean(changed));

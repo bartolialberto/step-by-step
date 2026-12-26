@@ -202,6 +202,6 @@ StepByStep.kinds["memory-layout"] = (container, data) => {
     text.scrollTop = 0;
     refresh();
   }
-  return { titles: steps.map((s) => `${parts[s.part].name}: ${s.title}`), show, stage: memoryPanel,
+  return { titles: steps.map((s) => s.title), show, stage: memoryPanel,
     parts: parts.map(({ name }, i) => ({ name, step: steps.findIndex((s) => s.part === i) + 1 })) };
 };

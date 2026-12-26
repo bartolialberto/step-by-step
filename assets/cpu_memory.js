@@ -30,8 +30,8 @@ StepByStep.kinds["cpu-memory"] = (container, data) => {
 
   let step = steps[0], cells = {};
 
-  function addRow(name, className) {
-    const row = add(right, `cm-row ${className}${name === "..." ? " cm-gap" : ""}`);
+  function addRow(name, className, parent = right) {
+    const row = add(parent, `cm-row ${className}${name === "..." ? " cm-gap" : ""}`);
     if (name === "...") return void add(row, "cm-cell", "...");
     row.classList.toggle("cm-changed", step.changed.includes(name));
     add(row, `cm-name${program.flat().some(([t, role]) => t === name && role === "pointer") ? " cm-pointer" : ""}`, name);
@@ -45,13 +45,14 @@ StepByStep.kinds["cpu-memory"] = (container, data) => {
     const icon = right.querySelector(".attack");              // it belongs to player.js
     right.replaceChildren();
     cells = {};
-    const cpu = add(right, "cm-caption cm-cpu-title", texts.cpu);
+    const chip = add(right, "cm-cpu cpu-chip"), cpu = add(chip, "cm-cpu-title cpu-name", texts.cpu);
+    chip.style.setProperty("--registers", step.cpu.length);
     if (step.check) {
       const [result, compared] = step.check, box = add(cpu, `cm-check${result === "valid" ? "" : " cm-hostile"}`);
       add(box, "cm-compared", compared);
       add(box, "cm-result", texts[result]);
     }
-    for (const name of step.cpu) addRow(name, "cm-register");
+    for (const name of step.cpu) addRow(name, "cm-register", chip);
     add(right, "cm-caption cm-memory-title", texts.memory);
     if (step.bits) {
       const cell = add(add(right, "cm-row cm-bits"), "cm-cell");

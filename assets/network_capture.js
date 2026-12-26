@@ -9,7 +9,7 @@ StepByStep.kinds["network-capture"] = (container, { visible, colors, areas, acto
   };
   for (const [layer, color] of Object.entries(colors)) container.style.setProperty(`--${layer}`, color);
   // Each view has the color of the layer that it adds.
-  const viewColor = { application: "var(--application)", packets: "var(--ip)", frames: "var(--ethernet)" };
+  const viewColor = { application: colors.application, packets: colors.ip, frames: colors.ethernet };
   const phone = matchMedia("(max-width: 700px)");
 
   // The name of an actor in a view. On phones its short name, unless the view gives it another name.
@@ -150,9 +150,9 @@ StepByStep.kinds["network-capture"] = (container, { visible, colors, areas, acto
   const title = add(content, "nc-caption");
   const none = add(content, "nc-none");
   const bytes = add(content, "nc-bytes");
-  const about = add(content, "nc-about");
-  about.setAttribute("aria-live", "polite");
   const fields = add(content, "nc-fields");
+  const about = add(container, "nc-about");
+  about.setAttribute("aria-live", "polite");
   for (const box of [bytes, fields]) box.tabIndex = 0;       // so that the keyboard can scroll them
   bytes.setAttribute("aria-label", "Bytes in hexadecimal");
   fields.setAttribute("aria-label", "Fields of each layer");
@@ -187,8 +187,17 @@ StepByStep.kinds["network-capture"] = (container, { visible, colors, areas, acto
     return null;
   }
 
-  function select(node) {
-    selected = node && node === selected ? null : node;
+  // In the view Application, what is probably of interest is already selected: the first line of the message.
+  // For an e-mail, whose first line is only a header, it is the whole e-mail.
+  function selectFirstLine() {
+    const message = shown.layers.find((layer) => ["smtp", "pop", "http"].includes(layer.name)), line = message?.children[0];
+    if (!line) return select(null);
+    if (line.name.endsWith("mail_header")) select(message, "smtp.mail");
+    else select(line);
+  }
+
+  function select(node, meaningOf = node?.name) {
+    selected = node && node === selected && shown.summary ? null : node;      // a second click shows the summary again, if there is one
     cells.forEach((pair, i) => pair.forEach((cell) => cell.classList.toggle("nc-selected", Boolean(selected) && inside(selected, i + shown.offset))));
     fields.querySelectorAll(".nc-field.nc-selected").forEach((e) => e.classList.remove("nc-selected"));
     about.replaceChildren();
@@ -216,7 +225,7 @@ StepByStep.kinds["network-capture"] = (container, { visible, colors, areas, acto
       const line = add(about, "nc-tshark", selected.decoded, "p");
       add(line, "nc-encoded", " (decoded: in the raw message it is Base64 encoded)", "span");
     } else if (!summary || selected.parent || !["dns", "arp"].includes(selected.name)) write(add(about, "nc-tshark", "", "p"), { ...selected, text: plain });
-    const meaning = meanings[selected.name];
+    const meaning = meanings[meaningOf];
     if (meaning) add(about, "", meaning, "p");
     about.scrollTop = 0;
     reveal(fields, selected.row);
@@ -385,18 +394,19 @@ StepByStep.kinds["network-capture"] = (container, { visible, colors, areas, acto
     for (const box of [bytes, about, fields]) box.hidden = !shown;
     none.hidden = Boolean(shown);
     title.textContent = "Raw content";
-    about.classList.toggle("nc-many", shown?.summary?.length > 3);
     if (shown) {
       title.textContent = `${{ application: "Message", packets: "Packet", frames: "Frame" }[view.id]}: ${shown.length.toLocaleString("en")} bytes`;
       drawFields();
       drawBytes();
-      select(null);
+      if (view.id === "application") selectFirstLine();
+      else select(null);
     } else {
       cells = [];
       none.textContent = step.type === "note" ? "The bytes of these packets are not shown."
         : "These packets only handle the TCP connection: they do not carry any message.";
     }
     for (const box of [comment, content]) box.scrollTop = 0;
+    if (phone.matches) container.scrollTop = 0;
   }
   const again = () => last[0] && drawDiagram(last[0], false, last[1]);
   new ResizeObserver(again).observe(diagram);

@@ -80,7 +80,8 @@
 .nc-explain code { overflow-wrap: anywhere; }
 
 /* ---------- Bytes and fields */
-.nc-content { grid-column: 2; grid-row: 1 / 3; min-height: 0; display: flex; flex-direction: column; gap: .4rem; padding: .6rem .8rem .7rem; }
+.nc-content { grid-column: 2; grid-row: 1; min-height: 0; display: flex; flex-direction: column; gap: .4rem; padding: .6rem .8rem .7rem; }
+.nc-content:has(+ .nc-about[hidden]) { grid-row: 1 / 3; }          /* no bytes: only a sentence */
 .nc-none { margin: auto; max-width: 24rem; text-align: center; color: var(--muted); }
 .nc-bytes, .nc-fields { overflow: auto; background: var(--page-bg); border: 1px solid var(--card-border); border-radius: 8px; }
 .nc-bytes { flex: 0 1 auto; min-height: 5rem; max-height: 37%; padding: .4rem .6rem; font: .8rem/1.55 var(--mono); }
@@ -94,10 +95,8 @@
 .nc-hex span:hover, .nc-ascii span:hover { background: color-mix(in srgb, var(--color) 55%, white); }
 .nc-bytes .nc-selected { font-weight: 800; background: color-mix(in srgb, var(--color) 75%, white); box-shadow: 0 2px 0 var(--ink); }
 .nc-more { margin-top: .3rem; color: var(--muted); }
-.nc-about { flex: none; height: 5rem; overflow: auto; padding: .4rem .8rem; border: 2px solid var(--color); border-radius: 8px; background: color-mix(in srgb, var(--color) 9%, white); }
-.nc-about.nc-many { height: 9rem; }                  /* many DNS records */
-@media (max-height: 700px) { .nc-about.nc-many { height: 6.6rem; } }
-.nc-about.nc-empty { border: 2px dashed var(--card-border); background: none; color: var(--muted); }
+.nc-about { grid-column: 2; grid-row: 2; min-height: 0; overflow: auto; padding: .6rem 1rem; box-shadow: var(--shadow); border: 2px solid var(--color); border-radius: var(--radius); background: color-mix(in srgb, var(--color) 9%, white); }
+.nc-about.nc-empty { border: 2px dashed var(--card-border); background: none; box-shadow: none; color: var(--muted); }
 .nc-about p { margin: 0 0 .15rem; font-size: .92rem; line-height: 1.4; }
 .nc-about .nc-tshark { font: 500 .82rem/1.5 var(--mono); overflow-wrap: anywhere; }
 .nc-about .nc-summary { margin: 0; font-weight: 700; }
@@ -118,14 +117,15 @@
 @media (max-width: 1250px) { .nc-ascii { display: none; } .nc-actor { margin: 0 .1rem; font-size: .76rem; } .nc-actor small { font-size: .56rem; }
   .animation[data-kind="network-capture"] { grid-template-rows: minmax(0, 1fr) 12rem; } }
 @media (max-width: 1000px) {                 /* one above the other; the fields next to the bytes */
-  .animation[data-kind="network-capture"] { grid-template: minmax(0, 49fr) auto minmax(0, 51fr) / minmax(0, 1fr); }
+  .animation[data-kind="network-capture"] { grid-template: minmax(0, 52fr) auto minmax(0, 33fr) 5.6rem / minmax(0, 1fr); }
   .nc-comment { grid-row: 2; height: 8rem; padding: .5rem .9rem; }
-  .nc-content { grid-column: 1; grid-row: 3; display: grid; gap: .4rem .6rem; grid-template: auto minmax(0, 1fr) 5rem / auto minmax(0, 1fr); }
+  .nc-content { grid-column: 1; grid-row: 3; display: grid; gap: .4rem .6rem; grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr); }
+  .nc-content:has(+ .nc-about[hidden]) { grid-row: 3 / 5; }
   .nc-content > .nc-caption { grid-column: 1 / 3; }
   .nc-none { grid-column: 1 / 3; }
-  .nc-bytes { max-height: none; min-height: 0; grid-column: 1; grid-row: 2; font-size: .74rem; }
+  .nc-bytes { max-height: none; min-height: 0; grid-column: 1; grid-row: 2; font-size: .74rem; scrollbar-gutter: stable; }
   .nc-fields { grid-column: 2; grid-row: 2; }
-  .nc-about, .nc-about.nc-many { grid-column: 1 / 3; grid-row: 3; height: auto; }
+  .nc-about { grid-column: 1; grid-row: 4; padding: .4rem .8rem; }
 }
 @media (max-width: 700px) {                  /* the diagram, then everything else in a box that scrolls */
   .animation[data-kind="network-capture"] { gap: 0; display: flex; flex-direction: column; overflow-y: auto; }
@@ -136,7 +136,9 @@
   .nc-ascii { display: block; }
   .nc-hex { min-width: 24ch; }                     /* 8 bytes */
   .nc-hex span:nth-child(8) { margin-right: 0; }
-  .nc-about, .nc-about.nc-many { height: auto; min-height: 3rem; }
+  .nc-about { flex: none; position: sticky; bottom: 0; z-index: 3; max-height: min(8rem, 16vh); margin-top: .4rem; padding: .3rem .6rem; background: color-mix(in srgb, var(--color) 9%, white); }
+  .nc-about.nc-empty { background: var(--card-bg); }
+  .nc-about p { font-size: .85rem; line-height: 1.3; }
   .nc-fields { flex: none; max-height: 15rem; }
   .nc-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .nc-short { display: inline; }

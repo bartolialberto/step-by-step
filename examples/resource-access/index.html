@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="../../assets/site.css?v=7b504e97">
-<link rel="stylesheet" href="../../assets/address_space.css?v=25b53c15"><script defer src="../../assets/player.js?v=8e308fae"></script><script defer src="../../assets/address_space.js?v=908337e1"></script>
+<link rel="stylesheet" href="../../assets/site.css?v=39106d9b">
+<link rel="stylesheet" href="../../assets/address_space.css?v=0b755bec"><script defer src="../../assets/player.js?v=7ecf2c2c"></script><script defer src="../../assets/address_space.js?v=7c42ed3e"></script>
 <script data-goatcounter="https://bartolialberto.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body class="player">
@@ -22,7 +22,20 @@
   <h2 class="step-title" id="step-title" aria-live="polite"></h2>
   <nav class="views" id="views" aria-label="Views of the example" hidden></nav>
   <nav class="parts" id="parts" aria-label="Parts of the example" hidden></nav>
-  <div class="animation" id="animation" data-kind="address-space"></div>
+  <div class="scene">
+    <div class="animation" id="animation" data-kind="address-space"></div>
+    <section class="panel" id="introduction" data-title="What you will see" hidden><ul>
+<li>What happens when a program accesses a resource, such as a file or a socket</li>
+<li>How the operating system decides whether to grant or deny an operation</li>
+<li>What a malicious program could try in order to avoid this decision</li>
+<li>See first: <a href="../system-call/">System call</a></li>
+</ul></section><section class="panel" id="lessons" data-title="Lessons learned" hidden><ul>
+<li><strong>Every</strong> access to a resource is mediated by the O.S.: every operation is a <strong>system call</strong>.</li>
+<li>The decision depends on the <strong>account</strong> of the process and on the <strong>Access Control List</strong> (ACL) of the resource.</li>
+<li>The check cannot be skipped and the ACL cannot be modified directly: the <strong>hardware</strong> protects the O.S.</li>
+<li>Modifying an ACL is an operation like the others: only the <strong>owner</strong> of the resource can do it.</li>
+</ul></section>
+  </div>
   <div class="attack" id="attack" role="img" aria-label="Malicious attempt" title="Malicious attempt" hidden>
     <svg class="attacker" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 1.5C7.6 1.5 5.4 5.2 5.4 9.6v2.6C3.3 13.6 2 17 2 22h20c0-5-1.3-8.4-3.4-9.8V9.6c0-4.4-2.2-8.1-6.6-8.1zM12 5.4c2.4 0 3.9 2 3.9 4.7S14.400 15.400 12 15.400s-3.900-2.600-3.900-5.300S9.600 5.400 12 5.400z"/><path d="M9.200 9.300l2.200 1-.3.900c-1 .2-1.900-.6-1.900-1.900zM14.800 9.300l-2.200 1 .3.900c1 .2 1.900-.6 1.900-1.900z"/></svg>
     <svg class="malware" viewBox="0 0 24 24"><path d="M8.300 6.500a3.700 3.700 0 0 1 7.400 0zM6.800 8h10.400v6.500a5.200 6.500 0 0 1-10.400 0z"/><path class="legs" d="M7 10.500L3 8M7 14H2M7.500 17.500L3.800 20.500M17 10.500L21 8M17 14h5M16.500 17.500l3.700 3M9.500 3.500L8 1.500M14.500 3.500L16 1.500"/></svg>

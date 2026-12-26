@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="../../assets/site.css?v=7b504e97">
+<link rel="stylesheet" href="../../assets/site.css?v=39106d9b">
 
 <script data-goatcounter="https://bartolialberto.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </head>
@@ -28,7 +28,7 @@
 </ul>
 <p>A long message is split into several packets, called <strong>chunks</strong> here. "Application" shows the whole message in one step; the other views show each chunk, and its title says which chunk began the message.</p>
 <p>In all the views, the packets that open or close a TCP connection are in only one step, in grey, without their bytes. The ACKs that carry no data are in grey too. For the opening, the two numbers on the line are the ports of the client and of the server.</p>
-<p>The bytes of each message are in hexadecimal, with one color for each layer. <strong>Click a byte, or a field in the list</strong>, to see its meaning. Click it again, or press Esc, to remove the selection. For DNS and ARP, the box between the bytes and the list shows the message in the notation of the course.</p>
+<p>The bytes of each message are in hexadecimal, with one color for each layer. <strong>Click a byte, or a field in the list</strong>, to see its meaning. In "Application", the first line of a message is already selected. For DNS and ARP, the box at the bottom shows the message in the notation of the course.</p>
 <p>The numbers of the frames are those of the original capture. In "Opening a web page" the servers are shown one at a time, although in reality their packets are mixed, and some packets of the long downloads are left out.</p><h2>Examples</h2><ul class="cards"><li><a href="../../examples/arp-resolution/"><strong>ARP resolution</strong><span>A host finds the MAC address of its router</span></a></li><li><a href="../../examples/http-curl/"><strong>HTTP with curl</strong><span>A request for www.units.it, from the first ARP message to the closing of the connection</span></a></li><li><a href="../../examples/http-espn/"><strong>Opening a web page</strong><span>The browser opens www.espn.com and needs many servers: the first four of them</span></a></li><li><a href="../../examples/dns-lab/"><strong>DNS queries and responses</strong><span>From names to IP addresses and back, with aliases and a name that does not exist</span></a></li><li><a href="../../examples/smtp/"><strong>Sending an email with SMTP</strong><span>From the DNS query to the closing of the connection: login and message travel without encryption</span></a></li></ul></article></main>
 <script>
   // On an example page the menu opens at that example.

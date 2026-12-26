@@ -14,6 +14,9 @@
  * views, a list of { id, name, titles, parts, from, color }: color (optional) is that of its button, "from" gives for each step its position in the
  * example, the same in all the views, so that the student stays at the same point when the view
  * changes. show receives the number of the view, from 0, as third argument.
+ *
+ * Before the first step there is the introduction, and after the last one the lessons learned: two panels
+ * that cover the animation, written by build.py. A kind knows nothing about them. Here they are the steps 0 and count + 1.
  */
 window.StepByStep = { kinds: {} };
 
@@ -22,8 +25,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const container = $("animation");
   const data = JSON.parse($("data").textContent);
   const { titles, show, stage, parts = [], views = [{ titles, parts }] } = StepByStep.kinds[container.dataset.kind](container, data, go);
-  let view = -1, count, segments, partButtons;
-  let current = 0;
+  const introduction = $("introduction"), lessons = $("lessons");       // the network captures have no lessons
+  const viewsPlace = [$("views").parentNode, $("views").nextSibling];     // a kind can move the buttons of the views
+  let view = -1, count, last, segments, partButtons, ends;
+  let current = -1, drawn = 0;                // drawn: the step under the panel
   if (data.attacks?.some(Boolean)) {      // the strip of the icon is there in every step: nothing moves
     stage.classList.add("with-attack");
     stage.append($("attack"));
@@ -32,12 +37,13 @@ document.addEventListener("DOMContentLoaded", () => {
   // The buttons of a view: one for each step and for each part.
   function open(index) {
     view = index;
-    current = 0;
+    current = -1;
+    drawn = 0;
     const { titles, parts = [] } = views[view];
     count = titles.length;
+    last = lessons ? count + 1 : count;
     // The lists for each step in the data (attacks, edit links) contain the steps of all the views.
     $("step-title").dataset.first = views.slice(0, view).reduce((sum, v) => sum + v.titles.length, 0);
-    viewButtons.forEach((b, i) => b.setAttribute("aria-pressed", i === view));
     $("bar").replaceChildren();
     $("parts").replaceChildren();
     segments = titles.map((title, i) => {
@@ -49,6 +55,18 @@ document.addEventListener("DOMContentLoaded", () => {
       button.addEventListener("click", () => go(i + 1));
       $("bar").append(button);
       return button;
+    });
+
+    ends = [[introduction, 0], [lessons, count + 1]].filter(([panel]) => panel).map(([panel, step]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "end";
+      button.tabIndex = -1;
+      button.title = panel.dataset.title;
+      button.setAttribute("aria-label", panel.dataset.title);
+      button.addEventListener("click", () => go(step));
+      $("bar")[step ? "append" : "prepend"](button);
+      return { button, step };
     });
 
     partButtons = parts.map(({ name, step }, i) => {
@@ -78,6 +96,10 @@ document.addEventListener("DOMContentLoaded", () => {
   $("views").hidden = !viewButtons.length;
 
   function change(index) {               // to the step of the other view at the same point of the example
+    if (current === 0) {                 // from the introduction, to the first step of a view
+      if (index !== view) open(index);
+      return go(1);
+    }
     if (index === view) return;
     const place = views[view].from[current - 1];
     open(index);
@@ -85,43 +107,59 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function go(step) {
-    step = Math.min(Math.max(step, 1), count);
+    step = Math.min(Math.max(step, 0), last);
     if (step === current) return;
     const { titles, parts = [] } = views[view];
-    show(step, Math.abs(step - current) === 1 && current > 0, view);
+    const panel = step === 0 ? introduction : step > count ? lessons : null;
+    for (const p of [introduction, lessons]) if (p) p.hidden = p !== panel;
+    container.closest(".example").classList.toggle("with-panel", Boolean(panel));
+    if (panel) $("parts").before($("views"));        // visible above the panel
+    else viewsPlace[0].insertBefore($("views"), viewsPlace[1]);
+    // Under a panel there is always a step, so that a kind can measure its drawing.
+    const real = Math.min(Math.max(step, 1), count);
+    if (real !== drawn) show(real, !panel && Math.abs(step - current) === 1 && current > 0 && current <= count, view);
+    drawn = real;
     current = step;
+    viewButtons.forEach((b, i) => b.setAttribute("aria-pressed", !panel && i === view));
+    ends.forEach((e) => {
+      e.button.classList.toggle("done", e.step <= step);
+      e.button.toggleAttribute("aria-current", e.step === step);
+    });
     segments.forEach((s, i) => {
       s.classList.toggle("done", i < step);
       s.toggleAttribute("aria-current", i === step - 1);
     });
-    const part = parts.findLastIndex((p) => p.step <= step);
+    const part = panel ? -1 : parts.findLastIndex((p) => p.step <= step);
     partButtons.forEach((b, i) => b.toggleAttribute("aria-current", i === part));
-    $("step-title").textContent = `${step}. ${titles[step - 1]}`;
-    $("step-title").classList.toggle("long", titles[step - 1].length > 44);
-    const attack = data.attacks?.[Number($("step-title").dataset.first) + step - 1];           // a malicious attempt: "attacker" or "malware"
+    const title = panel ? panel.dataset.title : titles[step - 1];
+    $("step-title").dataset.step = step;
+    $("step-title").dataset.panel = panel?.id ?? "";
+    $("step-title").textContent = title;
+    $("step-title").classList.toggle("long", title.length > 47);
+    const attack = panel ? "" : data.attacks?.[Number($("step-title").dataset.first) + step - 1];           // a malicious attempt: "attacker" or "malware"
     $("attack").hidden = !attack;
     $("attack").dataset.type = $("attack").lastElementChild.textContent = attack || "";
-    $("counter").textContent = `step ${step} of ${count}`;
-    $("back").disabled = $("restart").disabled = step === 1;
-    $("forward").disabled = step === count;
+    $("counter").textContent = panel ? (step ? "summary" : "introduction") : `step ${step} of ${count}`;
+    $("back").disabled = $("restart").disabled = step === 0;
+    $("forward").disabled = step === last;
     // replaceState: the browser's back button leaves the example.
-    history.replaceState(null, "", views.length > 1 ? `#view=${views[view].id}&step=${step}` : `#step=${step}`);
+    history.replaceState(null, "", panel ? `#${panel.id}` : views.length > 1 ? `#view=${views[view].id}&step=${step}` : `#step=${step}`);
   }
 
   function fromAddress() {
     const [, id, step] = /^#(?:view=(\w+)&)?step=(\d+)$/.exec(location.hash) ?? [];
     const index = Math.max(0, views.findIndex((v) => v.id !== undefined && v.id === id));
     if (index !== view) open(index);
-    go(Number(step ?? 1));
+    go(step ? Math.min(Math.max(Number(step), 1), count) : lessons && location.hash === "#lessons" ? last : 0);
   }
 
   $("back").addEventListener("click", () => go(current - 1));
   $("forward").addEventListener("click", () => go(current + 1));
-  $("restart").addEventListener("click", () => go(1));
+  $("restart").addEventListener("click", () => go(0));
   window.addEventListener("hashchange", fromAddress);
   document.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
-    const target = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 1, End: count }[event.key];
+    const target = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: last }[event.key];
     if (target === undefined) return;
     event.preventDefault();
     go(target);
