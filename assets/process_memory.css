@@ -243,7 +243,8 @@
   .pm-both .pm-line { margin: .12rem 0; }
   .pm-both .pm-paired { position: relative; padding-left: 1.4rem; }        /* numbers in place of the lines */
   .pm-both .pm-paired::before { content: attr(data-pair); position: absolute; left: .25rem; top: 50%; transform: translateY(-50%); width: .95rem; height: .95rem; border-radius: 50%; text-align: center; font: 700 .6rem/.95rem var(--font); color: #fff; background: #6b7088; }
-  .pm-text { height: 7.2rem; padding: .5rem .7rem; font-size: .92rem; }
+  .pm-text { height: 7.2rem; padding: .4rem .7rem; font-size: .92rem; }
+  .pm-text p { margin-bottom: .25rem; line-height: 1.42; }
 }
 @media (max-width: 370px) {
   .pm-text { height: 4.6rem; padding-top: .3rem; }
@@ -266,4 +267,9 @@
   .pm-contents { padding: .1rem; }
   .pm-text { height: 6.4rem; padding-top: .4rem; }
   .pm-text p { margin-bottom: .2rem; line-height: 1.4; }
+}
+@media (min-width: 501px) and (max-width: 700px) {      /* narrow windows of a computer: the texts must not scroll */
+  .pm-text p { margin-bottom: .25rem; line-height: 1.42; }
+  .pm-stage { height: clamp(13.4rem, 33vh, 21rem); }
+  .pm-line { line-height: 1.28; min-height: 1.28em; }
 }

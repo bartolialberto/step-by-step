@@ -73,3 +73,7 @@
   .cf-text { height: 8.4rem; padding: .5rem .7rem; font-size: .92rem; }
 }
 @media (prefers-reduced-motion: reduce) { .cf-variable { transition: none; } }
+@media (min-width: 501px) and (max-width: 700px) {      /* narrow windows of a computer: the texts must not scroll */
+  .cf-text p { margin-bottom: .25rem; line-height: 1.42; }
+  .cf-text { height: 8.8rem; }
+}

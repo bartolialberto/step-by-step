@@ -168,3 +168,7 @@
   .ml-main:has(.ml-regions) + .ml-text { height: 6.2rem; }
 }
 @media (prefers-reduced-motion: reduce) { .ml-main * { transition: none !important; } }
+@media (min-width: 501px) and (max-width: 700px) {      /* narrow windows of a computer: the texts must not scroll */
+  .ml-text p { margin-bottom: .25rem; line-height: 1.42; }
+  .ml-text { height: 8.4rem; }
+}

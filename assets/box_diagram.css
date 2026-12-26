@@ -181,3 +181,7 @@
   .bd-text { height: 7.6rem; padding: .5rem .7rem; font-size: .92rem; }
 }
 @media (prefers-reduced-motion: reduce) { .bd-comparison > * { transition: none; } }
+@media (min-width: 501px) and (max-width: 700px) {      /* narrow windows of a computer: the texts must not scroll */
+  .bd-text p { margin-bottom: .25rem; line-height: 1.42; }
+  .bd-with-time .bd-text { height: 8.9rem; }
+}
