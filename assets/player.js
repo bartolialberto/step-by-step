@@ -76,6 +76,11 @@ document.addEventListener("DOMContentLoaded", () => {
       button.setAttribute("aria-label", `Part ${i + 1}: ${name}`);
       const text = document.createElement("span");     // hidden on phones, except for the current part
       text.textContent = name;
+      const side = views.length < 2 && data.sides?.[step - 1];      // who moves in this part
+      if (side) {
+        text.textContent = `${{ attack: "⚔️", defense: "🛡️", background: "📘" }[side]} ${name}`;
+        button.dataset.side = side;
+      }
       button.append(`${i + 1}.`, text);
       button.addEventListener("click", () => go(step));
       $("parts").append(button);

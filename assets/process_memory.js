@@ -1,6 +1,6 @@
-/* Draws a program, its file and the memory of its process. What each step contains comes from kind.py. */
+/* Draws a program, the files and the memory of one or two processes. What each step contains comes from kind.py. */
 StepByStep.kinds["process-memory"] = (container, data) => {
-  const { programs, steps, parts, texts, colors } = data;
+  const { programs, scenes, steps, parts, texts, colors } = data;
   const add = (parent, className, text = "", tag = "div") => {
     const element = document.createElement(tag);
     element.className = className;
@@ -23,10 +23,13 @@ StepByStep.kinds["process-memory"] = (container, data) => {
 
   const main = add(container, "pm-main");
   const left = add(main, "pm-panel pm-left");
-  const title = add(left, "pm-caption");
+  const title = add(left, "pm-caption"), status = add(left, "pm-status");
   const code = add(left, "pm-scroll");
-  const stage = add(main, "pm-panel pm-stage");
-  const disk = add(stage, "pm-column pm-disk"), memory = add(stage, "pm-column pm-memory");
+  const stage = add(main, "pm-stage");                    // two sections, always in the same place: files above, memory below
+  const files = add(stage, "pm-section pm-files"), memory = add(stage, "pm-section pm-memory");
+  add(files, "pm-caption pm-paper", texts.files);
+  add(memory, "pm-caption pm-chip", texts.memory);
+  const sheets = add(files, "pm-sheets"), scanner = add(files, "pm-scanner"), columns = add(memory, "pm-columns");
   const svg = drawing(stage);
   const rule = add(main, "pm-panel pm-rule");
   const both = add(container, "pm-panel pm-both");
@@ -34,6 +37,7 @@ StepByStep.kinds["process-memory"] = (container, data) => {
   text.setAttribute("aria-live", "polite");
 
   let step = steps[0], places = {}, pairs = [];
+  const owner = (name) => name.split(" ")[0];
 
   function addProgram(parent, { program }) {
     return program.map((pieces) => {
@@ -43,154 +47,145 @@ StepByStep.kinds["process-memory"] = (container, data) => {
     });
   }
 
-  function addArea(parent, key, name, rights, contents) {
-    const row = add(parent, "pm-row"), lane = add(row, "pm-lane");
-    const area = places[key] = add(row, `pm-area${contents ? "" : " pm-free"}`);
-    const head = add(area, "pm-head");
-    add(head, "", contents ? name : texts.free, "span");
-    if (contents && rights) add(head, "pm-rights", rights, "b");
-    const cell = add(area, "pm-contents");
+  function addContents(parent, contents) {
+    const cell = add(parent, "pm-contents");
     if (contents && !contents.length) add(cell, "pm-content pm-empty", texts.empty);
     for (const { text: t, style } of contents ?? []) add(cell, `pm-content${style ? ` pm-${style}` : ""}`, t);
-    return { lane, area };
   }
 
-  function addScanner(parent, target) {                 // its place is always there: nothing moves
-    const box = add(parent, "pm-scanner"), scan = step.scan?.[0] === target && step.scan;
-    parent.classList.toggle("pm-scanned", Boolean(scan));
-    if (!scan) return;
-    add(box, "", `🔍 ${texts.scanner}:`, "span");
-    add(box, `pm-result pm-${scan[1]}`, scan[2] ?? texts[scan[1]], "b");
+  function addArea(parent, key, name, rights = "") {
+    const contents = step.memory[key], area = places[key] = add(parent, `pm-area${contents ? "" : " pm-free"}`);
+    const head = add(area, "pm-head");
+    add(head, "", contents ? name : texts.free, "span");
+    if (step.executing.includes(key)) add(add(head, "pm-executing", "►", "b"), "", ` ${texts.executing}`, "span");
+    if (contents && rights) add(head, "pm-rights", rights, "b");
+    addContents(area, contents);
+    area.classList.toggle("pm-changed", step.changed.includes(key));
+    if (step.pointers[key]) add(area, "pm-pointer", step.pointers[key]);
+    return area;
   }
 
-  function addFile(parent, { file, contents }) {
-    add(parent, "pm-caption pm-paper", texts.file);
-    const page = add(parent, "pm-file");
-    page.hidden = !Object.keys(step.disk).length;
-    add(page, "pm-file-name", file);
-    for (const [id, name] of Object.entries(contents)) if (step.disk[id]) addArea(page, `disk ${id}`, name, "", step.disk[id]);
-  }
-
-  function addProcess(parent, id, { processes, areas }) {
-    const column = add(parent, "pm-column pm-process"), state = step.state[id];
-    const head = add(column, "pm-process-head pm-chip");
-    add(head, "", id, "b");
-    add(head, "pm-file-name", processes[id], "span");
-    if (!state) return void add(column, "pm-space pm-absent").append(Object.assign(document.createElement("div"), { className: "pm-none", textContent: texts.none }));
-    add(column, `pm-state pm-${state}`, texts[state]);
-    const space = add(column, "pm-space");
-    for (const { id: key, title: name, rights } of areas) {
-      if (key.split(" ")[0] !== id) continue;
-      const { area } = addArea(space, key, name, rights, step.memory[key]);
-      area.classList.toggle("pm-executing", step.executing.includes(key));
-      area.classList.toggle("pm-changed", step.changed.includes(key));
-    }
-  }
-
-  /* Two processes, and the file between them: what goes from one to the other never crosses a process. */
-  function drawProcesses(program) {
-    const ids = Object.keys(program.processes);
-    memory.style.setProperty("--columns", ids.length + (program.file ? 1 : 0));
-    addProcess(memory, ids[0], program);
-    if (program.file) {
-      const middle = add(memory, "pm-column pm-disk");
-      addFile(middle, program);
-      if (program.section) {
-        const { area } = addArea(middle, "section", program.section, "", step.memory.section);
-        area.parentNode.classList.add("pm-section");
-        area.firstChild.firstChild.classList.add("pm-chip");
-        area.parentNode.style.visibility = step.memory.section ? "" : "hidden";
-        area.classList.toggle("pm-changed", step.changed.includes("section"));
+  function drawFiles(scene) {
+    sheets.replaceChildren();
+    for (const [id, name] of Object.entries(scene.files)) {
+      const sheet = places[id] = add(sheets, "pm-file"), own = Object.entries(scene.contents).filter(([key]) => owner(key) === id);
+      sheet.classList.toggle("pm-gone", !own.some(([key]) => step.disk[key]));       // its place remains: nothing moves
+      add(sheet, "pm-file-name", name);
+      for (const [key, label] of own) {
+        const piece = places[key] = add(sheet, "pm-piece");
+        add(piece, "pm-head", label);
+        addContents(piece, step.disk[key]);
       }
-      addScanner(middle, "disk");
+      if (step.scan?.[0] === id) sheet.classList.add("pm-look", `pm-look-${step.scan[1]}`);
     }
-    if (ids[1]) addProcess(memory, ids[1], program);
+    scanner.replaceChildren();
+    scanner.hidden = !scene.signed;
+    const known = add(scanner, "pm-signatures");
+    if (step.signatures.length) add(known, "", `${texts.signatures}:`, "span");
+    for (const t of step.signatures) add(known, "pm-signature", t, "b");
+    const result = add(scanner, "pm-result");
+    if (step.scan) {
+      result.textContent = `🔍 ${texts[step.scan[1]]}`;
+      result.classList.add(`pm-${step.scan[1]}`);
+    }
   }
 
+  function drawMemory({ processes, areas, section, pointed }) {
+    columns.replaceChildren();
+    columns.classList.toggle("pm-pointed", pointed);
+    columns.classList.toggle("pm-three", Boolean(section));
+    Object.entries(processes).forEach(([id, name], i) => {
+      if (i && section) {                                  // between the two processes: it belongs to neither
+        const box = add(columns, "pm-column pm-shared");
+        addArea(box, "section", section).classList.toggle("pm-absent", !step.memory.section);
+      }
+      const column = places[`process ${id}`] = add(columns, "pm-column"), state = step.state[id], head = add(column, "pm-process-head");
+      const label = places[`name ${id}`] = add(head, "pm-name");
+      add(label, "", id, "b");
+      add(label, "pm-file-name", name, "span");
+      if (!state) return void add(column, "pm-none", texts.none);
+      places[`state ${id}`] = add(head, `pm-state pm-${state}`, texts[state], "b");
+      const space = add(column, "pm-space");
+      for (const { id: key, title: t, rights } of areas) if (owner(key) === id) addArea(space, key, t, rights);
+    });
+    for (const key of step.focus?.on ?? []) places[key]?.classList.add("pm-look", `pm-look-${step.focus.result}`);
+  }
+
+  function addVerdict(parent, alert, partial = false) {
+    const verdict = add(add(parent, ""), `pm-verdict${alert ? " pm-alert" : ""}`, alert === null ? "" : alert ? texts.raised : partial ? texts.pending : texts.silent, "b");
+    verdict.classList.toggle("pm-partial", partial);
+    verdict.classList.toggle("pm-unknown", alert === null);
+  }
   function drawRule() {
     rule.hidden = !step.verdicts;
     rule.replaceChildren();
     if (!step.verdicts) return;
-    const listed = step.rule.length > 0, head = add(rule, "pm-rule-row pm-rule-head");
-    rule.classList.toggle("pm-short", !listed);
+    const { conditions, excluded, rows, others } = step.verdicts, head = add(rule, "pm-rule-row pm-rule-head");
+    const names = { allocates: texts.allocates, unlisted: `${texts.unlisted} (${excluded.join(", ")}, ...)`,
+      suspended: texts.creates, removed: texts.removes, mapped: texts.maps, resumed: texts.resumes };
+    rule.dataset.columns = conditions.length;
     add(head, "pm-caption", texts.rule);
-    add(head, "", texts.allocates);
-    if (listed) add(head, "", `AND ${texts.unlisted} (${step.rule.join(", ")}, ...)`);
+    conditions.forEach((c, i) => add(head, "", `${i ? "AND " : ""}${names[c]}`));
     add(head, "");
-    for (const { name, allocates, unlisted } of step.verdicts) {
-      const row = add(rule, "pm-rule-row"), alert = allocates && unlisted;
-      add(row, "pm-file-name", name);
-      add(row, `pm-mark${allocates ? " pm-yes" : ""}`, allocates ? "✔" : "✘");
-      if (listed) add(row, `pm-mark${unlisted ? " pm-yes" : ""}`, unlisted ? "✔" : "✘");
-      add(add(row, ""), `pm-verdict${alert ? " pm-alert" : ""}`, alert ? texts.raised : texts.silent, "b");
+    for (const { name, exists, marks, alert, partial } of rows) {
+      const row = add(rule, "pm-rule-row");
+      add(row, "pm-file-name", exists ? name : "\u00a0");
+      conditions.forEach((c, i) => add(row, `pm-mark${marks?.[i] ? " pm-yes" : ""}`, marks ? (marks[i] ? "✔" : "✘") : ""));
+      addVerdict(row, marks ? alert : null, partial);
+    }
+    for (const { name, alert } of others) {
+      const row = add(rule, "pm-rule-row pm-rule-other");
+      add(row, "pm-caption", name);
+      addVerdict(row, alert);
     }
   }
 
   function drawStage() {
-    const program = programs[step.part], { areas } = program;
+    const scene = scenes[step.part];
     places = {};
-    disk.replaceChildren();
-    memory.replaceChildren();
+    drawFiles(scene);
+    drawMemory(scene);
     drawRule();
     main.classList.toggle("pm-ruled", Boolean(step.verdicts));
-    stage.classList.toggle("pm-many", Boolean(program.processes));
-    disk.hidden = Boolean(program.processes);
-    memory.classList.remove("pm-scanned");
-    if (program.processes) return drawProcesses(program);
-    addFile(disk, program);
-    addScanner(disk, "disk");
-    const exists = Object.keys(step.memory).length > 0;
-    add(memory, "pm-caption pm-chip", texts.memory);
-    const space = add(memory, "pm-space");
-    space.classList.toggle("pm-absent", !exists);
-    if (!exists) add(space, "pm-none", texts.none);
-    else for (const { id, title: name, rights } of areas) {
-      const { lane, area } = addArea(space, id, name, rights, step.memory[id]);
-      if (step.pointers[id]) add(lane, "pm-pointer", step.pointers[id]);
-      if (step.executing.includes(id)) {
-        add(lane, "pm-running", texts.executing);
-        area.classList.add("pm-executing");
-      }
-      area.classList.toggle("pm-changed", step.changed.includes(id));
-    }
-    addScanner(memory, "memory");
   }
 
-  /* From a column to another one: straight on, and then up or down just before the end. Inside a column, straight down. */
-  function drawElbow(a, b, style) {
-    if (a.left < b.right && b.left < a.right) {
-      const x = (Math.max(a.left, b.left) + Math.min(a.right, b.right)) / 2;
-      shape(svg, "path", { class: `pm-arrow${style}`, d: `M${x} ${a.bottom} V${b.top - 7}` });
-      return shape(svg, "polygon", { class: `pm-tip${style}`, points: `${x},${b.top} ${x - 5},${b.top - 9} ${x + 5},${b.top - 9}` });
-    }
-    const way = b.left > a.left ? 1 : -1, start = way > 0 ? a.right : a.left, end = way > 0 ? b.left : b.right;
-    const x = end - way * 17, y = b.center, up = Math.sign(y - a.center), r = Math.min(6, Math.abs(y - a.center) / 2);
-    shape(svg, "path", { class: `pm-arrow${style}`, d: `M${start} ${a.center} H${x - way * r} Q${x} ${a.center} ${x} ${a.center + up * r} V${y - up * r} Q${x} ${y} ${x + way * r} ${y} H${end - way * 7}` });
-    shape(svg, "polygon", { class: `pm-tip${style}`, points: `${end},${y} ${end - way * 9},${y - 5} ${end - way * 9},${y + 5}` });
-  }
-
-  /* From the file, the arrows go straight to the memory. Inside the memory, they are in the lane on its right. */
+  /* Between files and memory the arrows run in the space between the two sections, and enter an area from its side:
+     they never cross a process. Between two columns they run in the space between them. */
   function drawArrows() {
     svg.replaceChildren();
     const base = stage.getBoundingClientRect();
     const place = (name) => {
-      const r = places[name].getBoundingClientRect(), x = base.left + stage.clientLeft, y = base.top + stage.clientTop;
-      return { left: r.left - x, right: r.right - x, top: r.top - y, bottom: r.bottom - y, center: (r.top + r.bottom) / 2 - y };
+      const r = places[name].getBoundingClientRect();
+      return { left: r.left - base.left, right: r.right - base.left, top: r.top - base.top, bottom: r.bottom - base.top,
+        x: (r.left + r.right) / 2 - base.left, y: (r.top + r.bottom) / 2 - base.top };
     };
-    for (const [from, to] of step.arrows) {
-      const a = place(from), b = place(to), contents = (from.startsWith("disk ") ? step.disk[from.slice(5)] : step.memory[from]) ?? [];
+    const border = (files.getBoundingClientRect().bottom + memory.getBoundingClientRect().top) / 2 - base.top;
+    step.arrows.forEach(([from, to], i) => {
+      const a = place(from), b = place(to), contents = step.disk[from] ?? step.memory[from] ?? [], up = to in step.disk, down = from in step.disk;
       const style = contents.some((c) => c.style === "hostile" || c.style === "hidden") ? " pm-hostile" : contents.some((c) => c.style === "legitimate") ? " pm-legitimate" : "";
-      if (programs[step.part].processes) {
-        drawElbow(a, b, style);
-        continue;
+      const line = (d) => shape(svg, "path", { class: `pm-arrow${style}`, d });
+      const tip = (x, y, dx, dy) => shape(svg, "polygon", { class: `pm-tip${style}`, points: `${x},${y} ${x - dx * 9 - dy * 5},${y - dy * 9 - dx * 5} ${x - dx * 9 + dy * 5},${y - dy * 9 + dx * 5}` });
+      const gap = Math.min(13, a.left), lane = border + (i ? 3 : -3);
+      if (down && to === "section") {
+        line(`M${a.x} ${a.bottom} V${lane} H${b.x} V${b.top - 7}`);
+        tip(b.x, b.top, 0, 1);
+      } else if (down) {                                   // the second arrow enters from the other side
+        const side = i ? 1 : -1, edge = side > 0 ? b.right : b.left, x = edge + side * gap;
+        line(`M${a.x} ${a.bottom} V${lane} H${x} V${b.y} H${edge + side * 7}`);
+        tip(edge, b.y, -side, 0);
+      } else if (up) {
+        const x = a.right + gap;
+        line(`M${a.right} ${a.y} H${x} V${lane} H${b.x} V${b.bottom + 7}`);
+        tip(b.x, b.bottom, 0, -1);
+      } else if (a.left < b.right && b.left < a.right) {   // inside a process: in the space on its right
+        line(`M${a.right} ${a.y} H${a.right + gap} V${b.y} H${b.right + 7}`);
+        tip(b.right, b.y, -1, 0);
+      } else {
+        const way = b.left > a.left ? 1 : -1, start = way > 0 ? a.right : a.left, end = way > 0 ? b.left : b.right;
+        line(`M${start} ${a.y} H${end - way * 14} V${b.y} H${end - way * 7}`);
+        tip(end, b.y, way, 0);
       }
-      const straight = from.startsWith("disk "), x = a.right + 15, r = 6, down = b.center > a.center ? 1 : -1;
-      shape(svg, "path", { class: `pm-arrow${style}`, d: straight
-        ? `M${a.right} ${a.center} C${(a.right + b.left) / 2} ${a.center} ${(a.right + b.left) / 2} ${b.center} ${b.left - 7} ${b.center}`
-        : `M${a.right} ${a.center} H${x - r} Q${x} ${a.center} ${x} ${a.center + down * r} V${b.center - down * r} Q${x} ${b.center} ${x - r} ${b.center} H${b.right + 7}` });
-      const tip = straight ? b.left : b.right, back = straight ? -9 : 9;
-      shape(svg, "polygon", { class: `pm-tip${style}`, points: `${tip},${b.center} ${tip + back},${b.center - 5} ${tip + back},${b.center + 5}` });
-    }
+    });
   }
 
   function drawBoth() {
@@ -219,32 +214,43 @@ StepByStep.kinds["process-memory"] = (container, data) => {
     }
   }
 
-  let lines = [], shown = -1;
+  /* The program: on file, or executed by a process, with one line highlighted. */
+  let lines = [], shown = null;
+  function drawProgram() {
+    const { title: name, file, process } = programs[step.program];
+    if (step.program !== shown) {
+      shown = step.program;
+      code.replaceChildren();
+      title.textContent = name;
+      lines = addProgram(code, programs[shown]);
+    }
+    left.classList.toggle("pm-runs", step.running);
+    status.className = `pm-status ${step.running ? "pm-chip" : "pm-paper"}`;
+    status.textContent = step.running ? texts.executed.replace("{}", `${process}, ${scenes[step.part].processes[process]}`) : texts.on_file.replace("{}", file);
+    lines.forEach((line, i) => line.classList.toggle("pm-current", i === step.line));
+  }
+
   const refresh = () => {
     if (step.compare) return drawPairs();
     drawArrows();
-    const first = lines[step.lines[0]], last = lines[step.lines.at(-1)];
-    code.scrollTop = first ? Math.min(first.offsetTop - 4, (first.offsetTop + last.offsetTop + last.offsetHeight - code.clientHeight) / 2) : 0;
+    const line = lines[step.line];
+    code.scrollTop = line ? line.offsetTop + (line.offsetHeight - code.clientHeight) / 2 : 0;
   };
   new ResizeObserver(refresh).observe(container);
   document.fonts.ready.then(refresh);
 
   function show(number) {
     step = steps[number - 1];
-    if (step.part !== shown) {
-      shown = step.part;
-      code.replaceChildren();
-      title.textContent = programs[shown].title;
-      lines = addProgram(code, programs[shown]);
-    }
-    lines.forEach((line, i) => line.classList.toggle("pm-current", step.lines.includes(i)));
     main.hidden = Boolean(step.compare);
     both.hidden = !step.compare;
     if (step.compare) drawBoth();
-    else drawStage();
+    else {
+      drawProgram();
+      drawStage();
+    }
     text.innerHTML = step.explain;
     text.scrollTop = 0;
     refresh();
   }
-  return { titles: steps.map((s) => s.title), show, stage, parts };
+  return { titles: steps.map((s) => s.title), show, stage: memory, parts };
 };

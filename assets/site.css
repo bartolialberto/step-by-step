@@ -102,6 +102,10 @@ code { font-family: var(--mono); font-size: .88em; background: var(--page-bg); p
 .parts button:hover { background: #e8eaf6; }
 .parts button[aria-current] { color: #fff; font-weight: 600; background: var(--brand-700); border-color: var(--brand-700); }
 .parts span { margin-left: .35em; }
+.parts [data-side="attack"] { --side: #b80000; }              /* who moves in a part, as in a game between two players */
+.parts [data-side="defense"] { --side: #7b1fa2; }
+.parts [data-side="attack"], .parts [data-side="defense"] { color: var(--side); border-color: color-mix(in srgb, var(--side) 50%, white); }
+.parts [data-side="attack"][aria-current], .parts [data-side="defense"][aria-current] { color: #fff; background: var(--side); border-color: var(--side); }
 
 /* Views of the same example: one is always pressed */
 .views { flex: none; display: flex; --view: var(--brand-500); }
