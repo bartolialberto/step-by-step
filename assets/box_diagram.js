@@ -39,14 +39,35 @@ StepByStep.kinds["box-diagram"] = (container, data) => {
     if (box.new) add(line, "bd-badge", "new", "span");
   };
 
+  /* A text in the words of the real world. The marks are on pieces of it. */
+  const prose = (box, parent) => {
+    const marks = ["used", "lost", "useless", "maybe"].flatMap((mark) => (box[mark] ?? []).map((piece) => [piece, mark]));
+    const area = add(parent, `bd-prose bd-look-${box.look ?? "plain"}`);
+    for (const line of box.text.trim().split("\n")) {
+      const row = add(area, "bd-prose-line");
+      let rest = line;
+      while (rest) {
+        const next = marks.map(([piece, mark]) => ({ piece, mark, at: rest.indexOf(piece) })).filter(({ at }) => at >= 0)
+          .sort((a, b) => a.at - b.at)[0];
+        row.append(next ? rest.slice(0, next.at) : rest);
+        if (!next) break;
+        add(row, `bd-piece bd-${next.mark}`, next.piece, "span");
+        rest = rest.slice(next.at + next.piece.length);
+      }
+    }
+  };
+
   const draw = {
     card(box, parent) {
       parent.classList.toggle("bd-never-seen", Boolean(box.new));
       if (box.used_color) parent.style.setProperty("--used", colors[box.used_color]);
       title(box, parent);
-      const body = add(parent, "bd-body"), facts = add(body, "bd-facts");
+      const body = add(parent, "bd-body");
+      if (box.text) prose(box, body);
+      const facts = add(body, "bd-facts");
       for (const [name, value] of box.facts ?? []) {
-        const mark = box.used?.includes(name) ? " bd-used" : box.lost?.includes(name) ? " bd-lost" : "";
+        const mark = box.used?.includes(name) ? " bd-used" : box.lost?.includes(name) ? " bd-lost"
+          : box.useless?.includes(name) ? " bd-useless" : box.maybe?.includes(name) ? " bd-maybe" : "";
         const fact = add(facts, "bd-fact" + mark);
         add(fact, "bd-name", name, "span");
         add(fact, "bd-value", value, "span");
@@ -69,11 +90,12 @@ StepByStep.kinds["box-diagram"] = (container, data) => {
       const labels = box.labels?.length;
       table.classList.toggle("bd-with-labels", Boolean(labels));
       const side = (i) => ` bd-${groups[i]}` + (i && groups[i] !== groups[i - 1] ? " bd-first" : "");
+      const mark = (i) => (box.lost?.includes(names[i]) ? " bd-discarded" : "") + (box.chosen === names[i] ? " bd-chosen" : "");
       if (labels) add(table, "");
-      names.forEach((name, i) => add(table, "bd-column" + side(i), name));
+      names.forEach((name, i) => add(table, "bd-column" + side(i) + mark(i), name));
       box.rows.forEach((row, r) => {
         if (labels) add(table, "bd-label", box.labels[r]);
-        row.forEach((value, i) => add(table, "bd-cell" + side(i), value));
+        row.forEach((value, i) => add(table, "bd-cell" + side(i) + mark(i), value));
       });
       if (box.size) add(parent, "bd-size", box.size);
     },
@@ -98,6 +120,7 @@ StepByStep.kinds["box-diagram"] = (container, data) => {
     arrow(box, parent) {
       parent.classList.toggle("bd-wide", Boolean(box.wide));
       parent.classList.toggle("bd-up", Boolean(box.up));
+      parent.classList.toggle("bd-big", Boolean(box.big));
       add(parent, "bd-line");
       if (!box.text && !box.icon) return;
       const label = add(parent, "bd-arrow-text");
@@ -131,7 +154,10 @@ StepByStep.kinds["box-diagram"] = (container, data) => {
         const model = add(list, "bd-small-model bd-models", problem.model);
         model.style.setProperty("--color", colors[problem.color]);
         squares(problem.output, "output");
-        add(list, "bd-type bd-types", problem.type);
+        const type = add(list, "bd-type bd-types");
+        type.style.setProperty("--color", colors[problem.type_color]);
+        add(type, "bd-type-name", problem.type);
+        add(type, "bd-type-about", problem.about);
       }
     },
   };
@@ -151,8 +177,8 @@ StepByStep.kinds["box-diagram"] = (container, data) => {
     strip.hidden = zoom.shape.hidden = !now;
     if (!now) return;
     for (const { zone, number, item } of zones) item.classList.toggle("bd-current", zone === now[0] && number === now[1]);
-    strip.classList.toggle("bd-all", now[0] === "all");
-    container.style.setProperty("--phase", now[0] === "training" ? colors.algorithm : now[0] === "all" ? colors.reality : colors.model);
+    strip.dataset.phase = now[0];                 // only the phases reached so far are visible, and the past ones are grey
+    container.style.setProperty("--phase", now[0] === "training" ? colors.algorithm : colors.model);
     drawZoom();
   }
 
