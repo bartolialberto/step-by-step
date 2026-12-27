@@ -1,5 +1,5 @@
 /* Draws message diagrams. The data come from kind.py. */
-StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, areas, veil, parts, steps, files, cryptos, stores, items, store, bands: variants }) => {
+StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, areas, veil, parts, steps, files, cryptos, stores, items, store, bands: variants }, go, shownNumber) => {
   const add = (parent, className, text = "", tag = "div") => {
     const element = document.createElement(tag);
     element.className = className;
@@ -262,7 +262,7 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, are
     const toParts = (box, list) => list.forEach(([number, name, step], i) => {
       if (i) box.append(", ");
       const link = add(box, "", `${number + 1}. ${name}`, "a");
-      link.href = `#step=${step}`;
+      link.href = `#step=${shownNumber(step)}`;
     });
     if (now.kind === "threat" && now.abuses.length) {
       const box = add(board, "md-claim md-claim-abuses");
@@ -381,7 +381,7 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, are
     const theft = step.actors.length > 1 && step.stolen?.length > 0;
     row.style.setProperty("--color", theft ? store.stolen : person(from).color);
     const label = add(row, "md-label");
-    if (action) add(label, "md-number", i + 1, "span");
+    if (action) add(label, "md-number", shownNumber(i + 1), "span");
     row.classList.toggle("md-secure", step.secure);          // for example a message on HTTPS
     if (step.secure) label.append("🔒 ");
     let rest = step.label;
@@ -413,7 +413,7 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, are
         add(arrow, "md-channel-name", CHANNELS[step.channel], "span");
       }
       if (step.outcome) add(arrow, "md-cross", "✗", "span");
-      add(row, "md-number", i + 1, "span").style.left = `${at(from)}%`;
+      add(row, "md-number", shownNumber(i + 1), "span").style.left = `${at(from)}%`;
     }
     return { row, label, from: at(from), to: at(to), attacker: from < 0 };
   });

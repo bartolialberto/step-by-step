@@ -1,5 +1,5 @@
 /* Draws network captures. The data come from kind.py. */
-StepByStep.kinds["network-capture"] = (container, { visible, colors, areas, actors, views, frames, meanings }, go) => {
+StepByStep.kinds["network-capture"] = (container, { visible, colors, areas, actors, views, frames, meanings }, go, shownNumber) => {
   const add = (parent, className, text = "", tag = "div") => {
     const element = document.createElement(tag);
     element.className = className;
@@ -22,7 +22,7 @@ StepByStep.kinds["network-capture"] = (container, { visible, colors, areas, acto
   // ================================================================ Diagram
   const diagram = add(container, "nc-diagram");
   diagram.append(document.getElementById("views"));
-  const panels = views.map((view) => {
+  const panels = views.map((view, v) => {
     const panel = add(diagram, "nc-panel");
     const heads = add(panel, "nc-heads");
     const stage = add(panel, "nc-stage");
@@ -78,8 +78,8 @@ StepByStep.kinds["network-capture"] = (container, { visible, colors, areas, acto
       // A click anywhere on a previous step goes there. The button is for the keyboard, and shows where the mouse is.
       const jump = add(row, "nc-go", "", "button");
       jump.type = "button";
-      jump.title = `Go to step ${i + 1}`;
-      jump.setAttribute("aria-label", `Go to step ${i + 1}: ${step.title}`);
+      jump.title = `Go to step ${shownNumber(i + 1, v)}`;
+      jump.setAttribute("aria-label", `Go to step ${shownNumber(i + 1, v)}: ${step.title}`);
       row.addEventListener("click", () => go(i + 1));
       const label = add(row, "nc-label", step.suffix ? "" : step.title);
       if (step.suffix) {                    // when there is little room, only the beginning is cut
@@ -121,7 +121,7 @@ StepByStep.kinds["network-capture"] = (container, { visible, colors, areas, acto
           arrow(router, to, actors[from].local ? "nc-beyond" : "");
         }
       }
-      const number = step.type !== "note" && add(row, "nc-number", i + 1, "span");
+      const number = step.type !== "note" && add(row, "nc-number", shownNumber(i + 1, v), "span");
       if (number) number.style.left = `${center(router !== null && !actors[from].local && step.type === "arrow" ? router : from)}%`;
       return { row, jump, label, middle: (center(from) + center(to)) / 2 };
     });
