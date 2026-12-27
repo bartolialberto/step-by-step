@@ -102,6 +102,10 @@ code { font-family: var(--mono); font-size: .88em; background: var(--page-bg); p
 .parts button:hover { background: #e8eaf6; }
 .parts button[aria-current] { color: #fff; font-weight: 600; background: var(--brand-700); border-color: var(--brand-700); }
 .parts span { margin-left: .35em; }
+.parts.with-abuses { position: relative; padding-bottom: 1rem; }
+.abuse { position: absolute; bottom: .1rem; height: .75rem; box-sizing: border-box; border: 2px solid #b80000; border-top: 0; border-radius: 0 0 8px 8px; }
+.parts .abuse span { position: absolute; left: var(--middle); bottom: -.45rem; margin: 0; padding: 0 .4rem; transform: translateX(-50%); font: 700 .72rem/.9rem var(--font); color: #b80000; background: var(--page-bg); }
+.abuse::after { content: ""; position: absolute; right: -6px; top: -4px; border: 5px solid transparent; border-top: 0; border-bottom: 7px solid #b80000; }
 .parts [data-side="attack"] { --side: #b80000; }              /* who moves in a part, as in a game between two players */
 .parts [data-side="defense"] { --side: #7b1fa2; }
 .parts [data-side="attack"], .parts [data-side="defense"] { color: var(--side); border-color: color-mix(in srgb, var(--side) 50%, white); }
@@ -174,6 +178,8 @@ code { font-family: var(--mono); font-size: .88em; background: var(--page-bg); p
 @media (max-width: 900px) {
   .heading a { display: none; }           /* the topics are in the menu */
   .parts button { padding: .2rem .1rem; font-size: .76rem; }
+  .parts.with-abuses { gap: .25rem; }
+  .parts.with-abuses button { font-size: .68rem; line-height: 1.8; letter-spacing: -.02em; }
 }
 @media (max-width: 1100px) {              /* no room for the strip: a small icon on the corner */
   .with-attack.with-attack { padding-right: 1.5rem; }
@@ -195,6 +201,9 @@ code { font-family: var(--mono); font-size: .88em; background: var(--page-bg); p
   .controls output { min-width: 0; font-size: .85rem; }
   .bar { order: -1; flex-basis: 100%; }
   .parts { gap: .25rem; }
+  .parts.with-abuses { padding-bottom: 0; }
+  .parts.with-abuses button { font-size: .8rem; line-height: 1.6; letter-spacing: 0; }
+  .abuse { display: none; }
   .parts button { padding: .1rem; font-size: .8rem; }
   .parts button { flex: 1 0 auto; }
   .parts button:not([aria-current]) { flex: 0 1 2.5rem; min-width: 1.6rem; }

@@ -36,8 +36,8 @@
 .md-line { position: absolute; top: 0; bottom: 0; border-left: 2px dashed color-mix(in srgb, var(--color) 45%, white); transform: translateX(-1px); }
 .md-line.md-involved { border-left: 3px solid var(--color); }
 .md-row {
-  position: absolute; left: 0; right: 0; height: calc(100% / var(--visible));
-  top: calc(100% / var(--visible) * var(--slot)); color: #6b708a;
+  position: absolute; left: 0; right: 0; height: calc((100% - var(--top, 0px)) / var(--visible));
+  top: calc(var(--top, 0px) + (100% - var(--top, 0px)) / var(--visible) * var(--slot)); color: #6b708a;
   --dark: color-mix(in srgb, var(--color) 50%, white);   /* earlier messages are pale */
   transition: top .35s ease, opacity .35s ease;
 }
@@ -306,7 +306,7 @@
 .md-store-column:only-child .md-store-row { justify-content: center; }
 .md-store-row { display: flex; align-items: center; gap: .3rem; min-height: var(--row); }
 .md-item { flex: none; padding: 0 .4em; font: 600 .82rem/1.45 var(--mono); white-space: nowrap; color: var(--ink); border: 1.5px solid var(--color); border-radius: 5px; background: color-mix(in srgb, var(--color) 15%, white); }
-.md-item sub, .md-explain sub, .md-pieces sub { font-size: .82em; line-height: 0; vertical-align: -.28em; }
+.md-item sub, .md-explain sub, .md-pieces sub, .md-label sub, .md-strips sub { font-size: .82em; line-height: 0; vertical-align: -.28em; }
 .md-item-new { box-shadow: 0 0 0 3px #f5b400; }
 .md-item-stolen { color: #fff; border-color: #d00000; background: #d00000; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #d00000; }
 /* An attack: badges on the actors, threat model, likelihood, logs */
@@ -483,5 +483,61 @@
   .md-kept .md-label { font-size: .76rem; line-height: 1.15; }
   .md-kept .md-action .md-label { gap: .3rem; padding: .05rem .4rem; }
   .md-kept .md-number, .md-kept .md-outcome { width: 1.15rem; height: 1.15rem; font-size: .68rem; }
+}
+/* A functionality and the attack that abuses it */
+.md-claim-purpose { color: var(--brand-700); background: #eef0fb; }
+.md-claim-abuses { color: var(--brand-700); background: #eef0fb; }
+.md-claim-weakness { color: #c00000; background: #fff6f6; border-style: dashed; }
+.md-claim a { color: inherit; text-decoration: underline; }
+.md-idle { filter: grayscale(1); opacity: .5; }
+.md-warn { margin-left: .4em; color: #c62828; }
+.md-warning { margin-top: .3rem; padding: .1rem .6rem; line-height: 1.35; font-weight: 600; color: #8e0000; background: #fff0f0; border: 1.5px dashed #c62828; border-radius: 6px; }
+.md-warning[hidden], .md-band[hidden] { display: none; }
+.md-noted { padding: 0 .35em; font-weight: 700; color: #8e0000; background: #ffe3e3; border: 1.5px dashed #c62828; border-radius: 5px; }
+.md-outcome.md-asked { width: 1.5rem; height: 1.5rem; font-size: 1rem; color: #1f2937; background: #ffc107; }
+/* Keypairs, what the user carries, the rules of a service */
+.md-item-private { color: #fff; background: var(--color); }
+.md-item-forged { border-color: #d00000; box-shadow: 0 0 0 1px #d00000; }
+.md-item-forged.md-item-private { background: #b00000; }
+.md-item-forged.md-item-new { box-shadow: 0 0 0 1px #d00000, 0 0 0 4px #f5b400; }
+.md-cell:has(.md-card) { flex-direction: row; align-items: stretch; }
+.md-card { flex: 1; background: #e8eaf6; border-radius: 9px; }
+.md-card .md-store-name { border-radius: 6px 6px 0 0; }
+.md-stores:has(.md-card) .md-loot .md-store-column { flex: 0 1 auto; }
+.md-template { flex: 1; background: #e8f5f2; }
+.md-store-text { font-size: .74rem; font-weight: 600; white-space: nowrap; color: #5d4a22; }
+.md-narrow { display: none; }
+.md-rules { font-size: .8rem; line-height: 1.3; }
+.md-rules > div { margin-top: .15rem; }
+.md-signed { border: 2px solid #6a1b9a; background: #faf4fc; }
+.md-signed .md-lock { align-items: center; }
+/* Bands: two variants of the same exchange, one above the other */
+.md-band { position: absolute; left: 0; right: 0; background: #f1f2f4; border: 1px solid #d5d8de; border-radius: 8px; }
+.md-band-now { background: #eef3fd; border-color: #b9c6ea; }
+.md-band span { position: absolute; left: .5rem; top: .3rem; padding: 0 .6rem; font-size: .84rem; line-height: 1.4; font-weight: 700; color: #fff; background: #78818f; border-radius: 99px; }
+.md-band-now span { background: var(--brand-700); }
+.md-band ~ .md-row .md-label mark { padding: 0 .25em; color: inherit; background: #ffe082; border-radius: 4px; }
+.md-strips { position: absolute; left: 0; right: 0; top: 0; z-index: 5; }
+.md-kept.md-banded .md-text.md-text { height: clamp(8rem, 19.5vh, 15rem); }
+.md-strips div { margin-bottom: 2px; padding: 0 .6rem; font-size: .84rem; line-height: 1.35rem; white-space: nowrap; color: #4b5563; background: #f1f2f4; border: 1px solid #d5d8de; border-radius: 6px; }
+@media (max-width: 1100px) and (min-width: 701px) { .md-kept.md-banded .md-text.md-text { height: clamp(8.6rem, 23vh, 15rem); } }
+@media (max-width: 900px) and (min-width: 701px) { .md-stores:has(.md-card) .md-item { font-size: .62rem; } }
+@media (max-height: 700px) and (min-width: 701px) { .md-stores:has(.md-card) { --row: 1.2rem; margin-bottom: .1rem; } }
+@media (max-height: 700px) and (min-width: 1101px) { .md-kept:has(.md-card) .md-text.md-text { height: 7.7rem; } }
+@media (max-height: 700px) and (max-width: 700px) { .md-stores:has(.md-card) ~ .md-legend { display: none; } .md-stores.md-stores:has(.md-card) { --row: .8rem; } .md-banded .md-message .md-label { bottom: calc(26% + .38rem); } }
+@media (max-width: 1100px) { .md-rules { font-size: .7rem; line-height: 1.2; } .md-store-text { font-size: .66rem; } .md-band span { font-size: .72rem; } }
+@media (max-width: 700px) {
+  .md-cell:has(.md-card) { flex-direction: column; }
+  .md-wide { display: none; }
+  .md-narrow { display: inline; }
+  .md-store-text { font-size: .5rem; }
+  .md-template .md-store-row { flex-wrap: wrap; }
+  .md-rules { font-size: .54rem; line-height: 1.12; }
+  .md-noted { padding: 0 .1em; border-width: 1px; }
+  .md-strips div { padding: 0 .3rem; font-size: .62rem; line-height: 1rem; }
+  .md-band span { display: none; }
+  .md-kept.md-banded .md-text.md-text { height: 38%; }
+  .md-board-purpose { flex-direction: column; align-items: stretch; justify-content: center; }
+  .md-aside ~ .md-stage .md-claim { flex: 0 1 auto; padding-block: .3rem; }
 }
 @media (prefers-reduced-motion: reduce) { .md-diagram * { transition: none !important; } }

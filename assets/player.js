@@ -5,7 +5,8 @@
  * where titles is the list of the step titles, shown in large font above the
  * animation as in a slide (a kind must not repeat them), stage is the panel
  * with the main drawing, where the icon of the malicious attempts goes, parts
- * (optional) is the list of the parts of the example, { name, step } with their first step,
+ * (optional) is the list of the parts of the example, { name, step, abuses } with their first step, and optionally the numbers,
+ * from 0, of the parts that an attack abuses,
  * shown as buttons above the animation, and show(step, moving) draws
  * a step, counted from 1. "moving" is true only between neighbouring steps:
  * everything else must be instant. go(step) is for the kinds whose drawing can be clicked to change step.
@@ -27,7 +28,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const { titles, show, stage, parts = [], views = [{ titles, parts }] } = StepByStep.kinds[container.dataset.kind](container, data, go);
   const introduction = $("introduction"), lessons = $("lessons");       // the network captures have no lessons
   const viewsPlace = [$("views").parentNode, $("views").nextSibling];     // a kind can move the buttons of the views
-  let view = -1, count, last, segments, partButtons, ends;
+  let view = -1, count, last, segments, partButtons, ends, abuses = [];
   let current = -1, drawn = 0;                // drawn: the step under the panel
   if (data.attacks?.some(Boolean)) {      // the strip of the icon is there in every step: nothing moves
     stage.classList.add("with-attack");
@@ -87,7 +88,28 @@ document.addEventListener("DOMContentLoaded", () => {
       return button;
     });
     $("parts").hidden = !parts.length;
+    // A line from the parts that are abused to the attack that does it. Not on phones, where the buttons are narrow.
+    abuses = parts.flatMap(({ abuses: list = [] }, i) => (list.length ? [{ from: Math.min(...list), to: i }] : []));
+    $("parts").classList.toggle("with-abuses", abuses.length > 0);
+    for (const line of abuses) {
+      line.element = document.createElement("i");
+      line.element.className = "abuse";
+      line.element.append(document.createElement("span"));
+      line.element.firstChild.textContent = "abused by";
+      $("parts").append(line.element);
+    }
+    placeAbuses();
   }
+
+  function placeAbuses() {
+    for (const { from, to, element } of abuses) {
+      const start = partButtons[from], before = partButtons[to - 1], end = partButtons[to];
+      element.style.left = `${start.offsetLeft + 12}px`;
+      element.style.width = `${end.offsetLeft + end.offsetWidth / 2 - start.offsetLeft - 12}px`;
+      element.style.setProperty("--middle", `${(before.offsetLeft + before.offsetWidth - start.offsetLeft) / 2 - 12}px`);
+    }
+  }
+  new ResizeObserver(placeAbuses).observe($("parts"));
 
   const viewButtons = views.length < 2 ? [] : views.map(({ name, color }, i) => {
     const button = document.createElement("button");
