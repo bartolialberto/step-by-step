@@ -1,5 +1,5 @@
 /* Draws message diagrams. The data come from kind.py. */
-StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, areas, veil, parts, steps, files, cryptos }) => {
+StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, areas, veil, parts, steps, files, cryptos, stores, items, store }) => {
   const add = (parent, className, text = "", tag = "div") => {
     const element = document.createElement(tag);
     element.className = className;
@@ -8,7 +8,12 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, are
     return element;
   };
   // In % of the width. A part can show only some of the actors.
-  const center = (actor, shown) => ((shown.indexOf(actor) + 0.5) / shown.length) * 100;
+  const ATTACKER = { name: "Attacker", color: "#c00000" };          // -1: a step under the red icon, on the right of the diagram
+  const person = (i) => (i < 0 ? ATTACKER : actors[i]);
+  const share = (shown) => shown.reduce((sum, a) => sum + actors[a].width, 0);
+  const center = (actor, shown) => ((share(shown.slice(0, shown.indexOf(actor))) + actors[actor].width / 2) / share(shown)) * 100;
+
+  const place = (actor, half, shown) => center(actor, shown) + (half === null ? 0 : ((half - 0.5) / 2) * (actors[actor].width / share(shown)) * 100);
 
   // ---- Files: the color is the type of cryptography, a dark color with a crossed-out eye is a secret
   const EYE = '<svg class="md-eye" viewBox="0 0 24 24" role="img" aria-label="secret"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 21 20 3"/></svg>';
@@ -28,6 +33,8 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, are
 
   // ---- Diagram
   const diagram = add(container, "md-diagram");
+  const strip = add(diagram, "md-badges");
+  const shelf = add(diagram, "md-stores");
   const heads = add(diagram, "md-heads");
   const stage = add(diagram, "md-stage");
   diagram.classList.toggle("md-grouped", groups.length > 0);
@@ -72,20 +79,212 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, are
     }
   }
 
+  // What an actor sees of a message that it has received: a veil on everything else, and a question mark on what it does not know.
+  const doubts = steps.some((step) => step.unknown) ? ["md-veil md-doubt", "md-veil md-doubt", "md-question"].map((name) => add(diagram, name)) : [];
+  if (doubts.length) {
+    doubts[2].textContent = "?";
+    doubts[2].setAttribute("role", "img");
+  }
+  function drawDoubt({ unknown, actors: [me] }) {
+    for (const part of doubts) part.hidden = !unknown;
+    if (!unknown || !doubts.length) return;
+    const [what, message] = unknown, [before, after, mark] = doubts;
+    const all = diagram.getBoundingClientRect(), room = stage.getBoundingClientRect(), names = heads.getBoundingClientRect();
+    const mine = actorParts[me][0].getBoundingClientRect(), top = stores.length ? shelf.getBoundingClientRect().top : names.top;
+    const put = (part, left, right) => {
+      part.style.left = `${left - all.left - diagram.clientLeft}px`;
+      part.style.width = `${Math.max(0, right - left)}px`;
+      part.style.top = `${top - all.top - diagram.clientTop}px`;
+      part.style.height = `${room.bottom - top}px`;
+    };
+    put(before, room.left, mine.left - 3);
+    put(after, mine.right + 3, room.right);
+    const size = mark.offsetWidth, sender = rows[message].from, middle = (sender + rows[message].to) / 2;
+    let x = room.left + ((what === "sender" ? sender : middle) / 100) * room.width;
+    if (what === "message") x = middle < rows[message].to ? Math.min(x, mine.left - size / 2 - 3) : Math.max(x, mine.right + size / 2 + 3);
+    const y = what === "sender" ? (top + names.bottom) / 2 : names.bottom - size / 2;        // just above the message
+    mark.style.left = `${x - all.left - diagram.clientLeft}px`;
+    mark.style.top = `${y - all.top - diagram.clientTop}px`;
+    mark.setAttribute("aria-label", `Unknown: ${what}`);
+  }
+
+  const halfLines = actors.map(({ halves, color }) => halves.map(() => {
+    const line = add(stage, "md-line");
+    line.style.setProperty("--color", color);
+    return line;
+  }));
   const actorParts = actors.map((actor, i) => {
     const head = add(heads, "md-actor");
-    add(head, "md-long", actor.name, "span");
-    add(head, "md-short", actor.short, "span").setAttribute("aria-hidden", "true");
+    if (actor.halves.length) {                       // two halves with a dashed line in between, and the short name on it
+      head.classList.add("md-halved");
+      head.title = actor.name;
+      actor.halves.forEach((half) => add(head, "md-half", half, "span"));
+      add(head, "md-whole", actor.short, "span");
+    } else {
+      add(head, "md-long", actor.name, "span");
+      add(head, "md-short", actor.short, "span").setAttribute("aria-hidden", "true");
+    }
     if (steps.some((step) => step.marks[i])) add(head, "md-has", "", "b");
-    const line = add(stage, "md-line");
+    const line = add(stage, `md-line${actor.halves.length ? " md-line-halved" : ""}`);
     if (withFiles) add(head, "md-files");
     if (steps.some((step) => step.identity[i])) add(head, "md-identity");
     for (const part of [head, line]) part.style.setProperty("--color", actor.color);
     return [head, line];
   });
 
+  // ---- What the actors keep, above them: each row has its place from the beginning, so that nothing moves
+  function writeName(parent, name) {                 // K_U is a K with a small U below it
+    const [, letter, rest] = /^(K)_([\w-]+)$/.exec(name) ?? [];
+    if (!letter) return parent.append(name);
+    parent.append(letter);
+    add(parent, "", rest, "sub");
+  }
+  const kindOf = (name) => items[name] ?? (/^K_[^-\s]+-/.test(name) ? "session" : /^K_/.test(name) ? "hash" : undefined);   // also those that nobody keeps
+  function addItem(parent, name) {
+    const item = add(parent, "md-item", "", "span"), kind = kindOf(name);
+    item.style.setProperty("--color", store[kind]);
+    item.title = `${name}: ${store.names[kind]}`;
+    writeName(item, name);
+    return item;
+  }
+  shelf.hidden = !stores.length;
+  container.classList.toggle("md-kept", stores.length > 0);
+  const cells = stores.length ? actors.map(() => add(shelf, "md-cell")) : [];
+  const boxes = stores.map(({ actor, name, look, columns }) => {
+    const box = add(cells[actor], `md-store md-${look}`), inside = add(box, "md-store-name", "", "div");
+    box.style.setProperty("--color", store[look]);
+    add(inside, "", name, "span");
+    const table = add(box, "md-store-columns");
+    return columns.flatMap((rows) => {
+      const column = add(table, "md-store-column");
+      return rows.flatMap((names) => {
+        const row = add(column, "md-store-row");
+        return names.map((n) => ({ name: n, item: addItem(row, n) }));
+      });
+    });
+  });
+  if (stores.length) actorParts.forEach(([head], i) => {          // exactly above each other, and above the lines
+    for (const element of [head, cells[i]]) element.style.setProperty("--share", `${(actors[i].width / share(actors.map((_, a) => a))) * 100}%`);
+  });
+  function drawStores({ kept, stored, stolen }) {
+    const isIn = (pairs, box, name) => pairs.some(([b, n]) => b === box && n === name);
+    boxes.forEach((list, b) => list.forEach(({ name, item }) => {
+      item.hidden = !kept[b].includes(name);
+      item.classList.toggle("md-item-new", isIn(stored, b, name));
+      item.classList.toggle("md-item-stolen", isIn(stolen, b, name));
+    }));
+  }
+
+  // ---- An attack: badges on the actors for the whole part, then the threat model, the likelihood or the logs instead of the messages
+  const withBoards = steps.some((step) => step.board);
+  strip.hidden = !withBoards;
+  container.classList.toggle("md-attacks", withBoards);
+  const BLIND = '<svg viewBox="0 0 24 24" role="img" aria-label="sees nothing"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 21 20 3"/></svg>';
+  const TARGET = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.6"/></svg>';
+  const KEY = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="12" r="4.5"/><path d="M12 12h10M18 12v4.5M21.5 12v3.5"/></svg>';
+  const pins = withBoards ? actors.map(() => add(strip, "md-pin-cell")) : [];
+  const logs = withBoards && stores.length ? cells.map((cell) => add(cell, "md-log")) : [];
+  const board = add(stage, "md-board");
+  board.hidden = true;
+  if (withBoards) pins.forEach((pin, i) => pin.style.setProperty("--share", `${(actors[i].width / share(actors.map((_, a) => a))) * 100}%`));
+  function drawBadges({ badges }) {
+    pins.forEach((cell, i) => {
+      cell.replaceChildren();
+      const { needs, target, reached } = badges;
+      if (needs[i]) add(cell, "md-pin md-needs", "", "span").insertAdjacentHTML("beforeend", KEY);
+      if (needs[i]) add(cell.lastChild, "", needs[i], "span");
+      if (target[i]) add(cell, `md-pin md-target${reached ? ` md-reached-${reached}` : ""}`, "", "span").insertAdjacentHTML("beforeend", TARGET);
+      if (target[i]) add(cell.lastChild, "", target[i] + (reached === "yes" ? " ✓" : reached ? " (partly)" : ""), "span");
+      actorParts[i][0].classList.toggle("md-controlled", !!needs[i]);
+    });
+  }
+  function addGauge(parent, title, [word, level], note, ends) {
+    const gauge = add(parent, "md-gauge");
+    add(gauge, "md-gauge-title", title);
+    const bar = add(gauge, `md-gauge-bar${ends.length ? " md-gauge-range" : ""}`);
+    if (ends.length) return ends.forEach((end) => add(bar, "", end, "span"));
+    for (let i = 1; i <= 3; i++) add(bar, i <= level ? `md-level-${level}` : "", "", "i");
+    const words = add(gauge, "md-gauge-word", "", "span");
+    add(words, "", word, "b");
+    if (note) words.append(` ${note}`);
+  }
+  const CASES = ["1 log", "2 events, 1 computer", "2 computers"];
+  let compared = null;                                // the line between two logs, with its text
+  function drawBoard({ board: now }) {
+    board.hidden = !now;
+    board.replaceChildren();
+    left.querySelector(".md-log-list")?.remove();
+    compared = null;
+    const logged = now?.kind === "logs";
+    shelf.classList.toggle("md-logged", logged);
+    shelf.classList.toggle("md-aside", now?.kind === "facts");      // on phones the facts take its place
+    if (!now) return;
+    board.className = `md-board md-board-${now.kind}`;
+    if (now.kind === "threat") {
+      for (const [kind, icon, title, text] of [["needs", KEY, "Threat model", now.threat], ["target", TARGET, "Objective", now.objective]]) {
+        const box = add(board, `md-claim md-claim-${kind}`);
+        box.innerHTML = icon;
+        const words = add(box, "");
+        add(words, "", title, "b");
+        add(words, "", text, "span");
+      }
+    }
+    if (now.kind === "facts") {
+      for (const [title, text] of now.facts) {
+        const words = add(add(board, "md-claim md-claim-fact"), "");
+        add(words, "", title, "b");
+        add(words, "", text, "span");
+      }
+    }
+    if (now.kind === "chances") {
+      addGauge(board, "Getting what is needed", now.needs, "", []);
+      addGauge(board, "Then, success", now.success, now.note, now.ends);
+      const fails = add(board, "md-fails");
+      add(fails, "md-gauge-title", "What makes it fail");
+      const list = add(fails, "", "", "ul");
+      for (const text of now.fails) add(list, "", text, "li");
+    }
+    if (!logged) return;
+    now.sheets.forEach(({ rows, blind }, i) => {
+      const sheet = logs[i];
+      sheet.replaceChildren();
+      sheet.className = `md-log${rows.length ? "" : " md-log-blind"}${now.case === 0 && now.ends[0][0] === i ? " md-log-enough" : ""}`;
+      sheet.hidden = !rows.length && !blind;
+      add(sheet, "md-log-name", "Log");
+      for (const [number, text] of rows) {
+        const row = add(sheet, "md-log-row");
+        add(row, "md-log-number", number, "b");
+        add(row, "", text, "span");
+      }
+      if (blind) add(sheet, "md-log-row", "", "div").innerHTML = BLIND;
+      if (blind) add(sheet.lastChild, "", blind, "span");
+    });
+    const small = add(left, "md-log-list");           // on phones the boxes have only the numbers
+    left.insertBefore(small, explain);
+    now.sheets.forEach(({ rows, blind }, i) => {
+      for (const [number, text] of rows) add(add(small, ""), "md-log-number", number, "b").after(` ${actors[i].short}: ${text}`);
+      if (blind) add(small, "", `${actors[i].short}: ${blind}`).insertAdjacentHTML("afterbegin", BLIND);
+    });
+    const line = add(board, `md-compare${now.case ? "" : " md-compare-one"}`), text = add(board, `md-compare-text${now.case ? "" : " md-compare-one"}`);
+    if (now.case) add(line, "", "≠", "b");
+    text.textContent = now.case ? "" : "This log is enough";
+    if (now.case) add(text, "", "Compare: ", "b").after(now.text);
+    const x = now.ends.map(([actor, half]) => place(actor, half, actors.map((_, a) => a)));
+    compared = { line, text, x: [Math.min(...x), Math.max(...x)] };
+    const cases = add(board, "md-cases");
+    CASES.forEach((name, i) => add(cases, i === now.case ? "md-case-now" : "", name, "span"));
+  }
+  function placeBoard() {
+    if (!compared) return;
+    const { line, text, x: [from, to] } = compared, width = stage.clientWidth;
+    line.style.left = `${from}%`;
+    line.style.width = `${to - from}%`;
+    text.style.left = `${Math.max(2, Math.min(((from + to) / 200) * width - text.offsetWidth / 2, width - text.offsetWidth - 2))}px`;
+  }
+
   const legend = add(diagram, "md-legend");
-  legend.hidden = !withFiles;
+  legend.hidden = !withFiles && !stores.length;
+  if (stores.length) for (const [kind, name] of Object.entries(store.names)) add(legend, "md-key", name, "span").style.setProperty("--color", store[kind]);
 
   // At the beginning of a part: its actors, with the place for all the files that they will have.
   let part = null;
@@ -96,6 +295,10 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, are
     actorParts.forEach(([head, line], i) => {
       for (const element of [head, line]) element.hidden = !shown.includes(i);
       line.style.left = `${center(i, shown)}%`;
+      halfLines[i].forEach((half, n) => {
+        half.hidden = !shown.includes(i);
+        half.style.left = `${place(i, n, shown)}%`;
+      });
       const box = head.querySelector(".md-files");
       box?.replaceChildren();
       if (box) for (const name of new Set(own.flatMap((s) => s.owned[i]))) addFile(box, name).dataset.name = name;
@@ -108,6 +311,7 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, are
         band.style.width = `${(places.length / shown.length) * 100}%`;
       }
     });
+    if (stores.length) return;
     legend.replaceChildren();
     const names = [...new Set(own.flatMap((s) => s.owned.flat()))];
     for (const [id, { name, color }] of Object.entries(cryptos)) {
@@ -118,10 +322,11 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, are
 
   const rows = steps.map((step, i) => {
     const [from, to = from] = step.actors;
-    const at = (actor) => center(actor, step.shown);
+    const at = (actor) => (actor < 0 ? 100 : place(actor, step.halves[step.actors.indexOf(actor)], step.shown));
     const action = step.actors.length === 1;
-    const row = add(stage, `md-row ${action ? "md-action" : "md-message"}`);
-    row.style.setProperty("--color", actors[from].color);
+    const row = add(stage, `md-row ${action ? "md-action" : "md-message"}${from < 0 ? " md-by-attacker" : ""}`);
+    const theft = step.actors.length > 1 && step.stolen?.length > 0;
+    row.style.setProperty("--color", theft ? store.stolen : person(from).color);
     const label = add(row, "md-label");
     if (action) add(label, "md-number", i + 1, "span");
     row.classList.toggle("md-secure", step.secure);          // for example a message on HTTPS
@@ -147,32 +352,48 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, are
       if (step.outcome) add(arrow, "md-cross", "✗", "span");
       add(row, "md-number", i + 1, "span").style.left = `${at(from)}%`;
     }
-    return { row, label, from: at(from), to: at(to) };
+    return { row, label, from: at(from), to: at(to), attacker: from < 0 };
   });
+
+  // The line below the red icon, for the steps of the attacker. It returns its place, from the left of the stage.
+  const attackLine = document.createElement("div");
+  attackLine.className = "md-attack-line";
+  if (steps.some((step) => step.actors[0] < 0)) diagram.append(attackLine);
+  function placeAttackLine() {
+    const icon = diagram.querySelector(".attack")?.getBoundingClientRect(), all = diagram.getBoundingClientRect(), room = stage.getBoundingClientRect();
+    if (!icon?.width || attackLine.hidden) return room.width;
+    const x = icon.left + icon.width / 2;
+    attackLine.style.left = `${x - all.left - diagram.clientLeft}px`;
+    attackLine.style.top = `${icon.bottom - all.top}px`;
+    attackLine.style.height = `${room.bottom - icon.bottom}px`;
+    return x - room.left;
+  }
 
   // Labels are centered on their arrow, but never leave the diagram.
   function placeLabels() {
     const width = stage.clientWidth;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    for (const { label, from, to } of rows) {
+    const strip = attackLine.isConnected ? placeAttackLine() : 0;
+    for (const { label, from, to, attacker } of rows) {
       const span = (Math.abs(from - to) / 100) * width;
       label.style.maxWidth = `${Math.min(width - 8, Math.max(span - 3 * rem, 27 * rem))}px`;
-      const middle = ((from + to) / 200) * width;
-      const left = middle - label.offsetWidth / 2;
-      label.style.left = `${Math.max(4, Math.min(left, width - label.offsetWidth - 4))}px`;
+      const middle = attacker ? strip : ((from + to) / 200) * width;
+      const left = middle - label.offsetWidth / 2, end = attacker ? diagram.getBoundingClientRect().right - stage.getBoundingClientRect().left : width;
+      label.style.left = `${Math.max(4, Math.min(left, end - label.offsetWidth - 4))}px`;
     }
   }
   // In a short window there is room for fewer messages.
   function room() {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     let count = visible;
-    while (count > (withFiles ? 1 : 2) && stage.clientHeight / count < (withFiles ? 2.75 : 2.4) * rem) count--;
+    while (count > (withFiles || stores.length ? 1 : 2) && stage.clientHeight / count < (withFiles ? 2.75 : 2.4) * rem) count--;
     stage.style.setProperty("--visible", count);
     return count;
   }
   let last = 0;
   new ResizeObserver(() => {
     placeLabels();
+    placeBoard();
     if (last) show(last, false);
   }).observe(stage);
   document.fonts?.ready.then(placeLabels);
@@ -205,6 +426,29 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, are
   const caption = add(right, "md-caption");
   const content = add(right, "", "", "pre");
   content.tabIndex = 0; // so that the keyboard can scroll it
+
+  // The pieces of a message: a sealed one has the name of its key and a padlock, open if the receiver has the key.
+  const pieces = add(right, "md-pieces");
+  function drawPieces({ pieces: list = [], actors: ends }) {
+    pieces.replaceChildren();
+    pieces.hidden = !list.length;
+    for (const { name, key, inside, open, sealed } of list) {
+      const box = add(pieces, `md-piece${key ? (open ? " md-open" : " md-closed") : ""}`);
+      if (key) {
+        const lock = add(box, "md-lock");
+        add(lock, "", open ? "🔓" : "🔒", "span");
+        writeName(add(lock, "", "", "b"), key);
+        add(lock, "md-who", (sealed ? store.sealed : open ? store.can : store.cannot).replace("{}", person(ends.at(-1)).halves?.length ? person(ends.at(-1)).short : person(ends.at(-1)).name), "small");
+      }
+      const row = add(box, "md-inside");
+      if (name) writeName(add(row, "md-piece-name", "", "b"), name);
+      for (const text of inside) {
+        if (kindOf(text)) addItem(row, text);
+        else if (text.endsWith(" ?")) add(add(row, "md-doubtful", `${text.slice(0, -2)} `, "span"), "", "?", "b");
+        else add(row, "", text, "span");
+      }
+    }
+  }
 
   const bars = add(right, "md-bars");
 
@@ -295,7 +539,7 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, are
   function drawBars({ words, chosen, actors: [actor] }) {
     bars.replaceChildren();
     bars.hidden = !words.length;
-    bars.style.setProperty("--color", actors[actor].color);
+    bars.style.setProperty("--color", person(actor).color);
     const largest = Math.max(...words.map(([, value]) => value));
     for (const [word, value] of words) {
       const row = add(bars, "md-word");
@@ -313,32 +557,46 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, are
     drawChain(steps[current]);                     // before room(): the strip takes some height
     drawIdentity(steps[current]);
     openPart(steps[current]);                      // it changes the room for the messages
-    const count = room();
+    const seen = steps[current].unknown?.[1];      // then only the received message and the current step, whose label is also the title: a short window omits it
+    const count = seen === undefined ? room() : Math.min(room(), 2);
+    stage.style.setProperty("--visible", count);
     last = number;
     const first = Math.max(steps[current].start, number - count);
     container.classList.toggle("md-still", !moving);
     rows.forEach(({ row }, i) => {
-      const hidden = i < first || i > current;
+      const hidden = seen === undefined ? i < first || i > current : i !== seen && (i !== current || count < 2);
+      const boarded = steps[current].board || steps[i].board;      // these steps have no message
+      const slot = seen === undefined ? i - first : i === seen ? 0 : i === current ? 1 : i < current ? -1 : count;
       // Hidden rows wait just outside the visible ones, ready to come in.
-      row.style.setProperty("--slot", Math.max(-1, Math.min(i - first, count)));
-      row.classList.toggle("md-hidden", hidden);
+      row.style.setProperty("--slot", Math.max(-1, Math.min(slot, count)));
+      row.classList.toggle("md-hidden", hidden || !!boarded);
       row.classList.toggle("md-next", i > current);
       row.classList.toggle("md-current", i === current);
-      row.setAttribute("aria-hidden", hidden);
+      row.classList.toggle("md-seen", i === seen);
+      row.setAttribute("aria-hidden", hidden || !!boarded);
     });
     const step = steps[current];
     drawFiles(step);
+    if (stores.length) drawStores(step);
+    drawPieces(step);
     drawVeil(step);
     drawCall(step);
-    actorParts.forEach((parts, i) =>
-      parts.forEach((part) => part.classList.toggle("md-involved", step.actors.includes(i))));
+    attackLine.hidden = step.actors[0] >= 0;
+    if (!attackLine.hidden) setTimeout(placeLabels);       // the icon appears after this function
+    actorParts.forEach((parts, i) => {
+      const involved = !step.board && step.actors.includes(i), half = involved ? step.halves[step.actors.indexOf(i)] : null;
+      parts.forEach((part) => part.classList.toggle("md-involved", involved));
+      [parts[0].querySelectorAll(".md-half"), halfLines[i]].forEach((list) =>
+        list.forEach((part, n) => part.classList.toggle("md-involved", involved && (half === null || half === n))));
+    });
 
-    const names = step.actors.map(fullName).join(" → ");
-    who.textContent = names;
+    const names = step.actors.map((a, n) => (a < 0 ? ATTACKER.name : fullName(a) + (step.halves[n] === null ? "" : `, ${actors[a].halves[step.halves[n]]}`))).join(" → ");
+    who.textContent = step.board && step.board.kind !== "facts" ? { threat: "Threat model", chances: "Likelihood", logs: "Detection" }[step.board.kind] : names;
     explain.innerHTML = step.explain;
     content.textContent = step.content;
     const several = step.words.length > 0;           // then the content is the text before the next word
-    caption.hidden = !step.content && !several || !!step.call;
+    const sealed = step.pieces?.length > 0;
+    caption.hidden = !step.content && !several && !sealed || !!step.call;
     content.style.display = step.content ? "" : "none";
     caption.textContent = !several ? step.content_name || (withFiles || step.actors.length === 1 ? "Content" : "Message content") : step.content ? "Next word after " : "Next word";
     caption.classList.toggle("md-named", !several && !!step.content_name);
@@ -350,9 +608,15 @@ StepByStep.kinds["message-diagram"] = (container, { visible, actors, groups, are
       const mark = head.querySelector(".md-has");
       if (mark) mark.textContent = step.marks[i];
     });
-    right.hidden = !step.content && !several && !step.call;
+    right.hidden = !step.content && !several && !step.call && !sealed;
     for (const part of [text, left, content, bars]) part.scrollTop = 0;
     placeLabels();                                 // the current label is bold, thus wider
+    drawDoubt(step);
+    if (withBoards) {
+      drawBadges(step);
+      drawBoard(step);
+      placeBoard();
+    }
   }
 
   return { titles: steps.map((s) => s.label), show, stage: diagram,
